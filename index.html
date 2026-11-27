@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎉 서울대 입성 & 캠퍼스 라이프 대모험! 🎉</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 50%, #fce7f3 100%);
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+
+        .jelly-btn {
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15), 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        .jelly-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+        }
+        .jelly-btn:active {
+            transform: translateY(4px) scale(0.96);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.6)); }
+            50% { filter: drop-shadow(0 0 20px rgba(147, 51, 234, 0.9)); }
+        }
+        .glow-effect {
+            animation: pulse-glow 2s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px) rotate(-2deg); }
+            75% { transform: translateX(6px) rotate(2deg); }
+        }
+        .animate-shake {
+            animation: shake 0.25s ease-in-out;
+        }
+
+        @keyframes fallDown {
+            0% { transform: translateY(-50px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(380px) rotate(360deg); opacity: 0.9; }
+        }
+        .falling-charm {
+            position: absolute;
+            cursor: pointer;
+            animation: fallDown 3.0s linear forwards;
+            z-index: 20;
+        }
+
+        @keyframes feverBorder {
+            0% { border-color: #f43f5e; box-shadow: 0 0 20px rgba(244, 63, 94, 0.6); }
+            33% { border-color: #eab308; box-shadow: 0 0 20px rgba(234, 179, 8, 0.6); }
+            66% { border-color: #3b82f6; box-shadow: 0 0 20px rgba(59, 130, 246, 0.6); }
+            100% { border-color: #f43f5e; box-shadow: 0 0 20px rgba(244, 63, 94, 0.6); }
+        }
+        .fever-active {
+            animation: feverBorder 0.8s linear infinite;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 1.25rem;
+            touch-action: none;
+        }
+
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        @keyframes dashFlow {
+            to {
+                stroke-dashoffset: -32;
+            }
+        }
+        .route-dash {
+            stroke-dasharray: 8 8;
+            animation: dashFlow 1.2s linear infinite;
+        }
+
+        /* AI 채팅 메시지 입력란은 텍스트 선택 허용 */
+        #aiChatInput {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* 커스텀 스크롤바 */
+        .chat-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background-color: rgba(99, 102, 241, 0.35);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between text-slate-800 pb-20 sm:pb-24">
+
+    <!-- 폭죽 오버레이 캔버스 -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- 상단 네비게이션 바 -->
+    <header class="w-full max-w-3xl px-3 pt-3 pb-2 z-30">
+        <div class="bg-white/90 backdrop-blur-md rounded-2xl p-2.5 shadow-lg border-2 border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="bg-indigo-600 text-white font-jua px-2.5 py-1 rounded-xl text-xs sm:text-sm shadow-sm">
+                    🎓 SNU 새내기
+                </span>
+                <span id="headerTitle" class="font-jua text-indigo-900 text-sm sm:text-base">
+                    캠퍼스 대모험!
+                </span>
+                <span class="bg-amber-100 text-amber-800 font-jua px-2.5 py-0.5 rounded-lg text-xs sm:text-sm border border-amber-300">
+                    ⭐ <span id="totalScoreDisplay">0</span>점
+                </span>
+                <span id="headerRankChip" class="hidden sm:inline-block bg-purple-100 text-purple-800 font-jua px-2.5 py-0.5 rounded-lg text-xs border border-purple-200">
+                    🌸 기대되는 새내기
+                </span>
+            </div>
+
+            <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap">
+                <button onclick="switchScreen('intro')" class="px-2 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                    🏠
+                </button>
+                <button onclick="switchScreen('stage1')" class="px-2 py-1 rounded-lg text-xs font-bold bg-sky-100 hover:bg-sky-200 text-sky-800 transition">
+                    1.정문
+                </button>
+                <button onclick="switchScreen('stage2')" class="px-2 py-1 rounded-lg text-xs font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 transition">
+                    2.수강
+                </button>
+                <button onclick="switchScreen('stage3')" class="px-2 py-1 rounded-lg text-xs font-bold bg-purple-100 hover:bg-purple-200 text-purple-800 transition">
+                    3.슈팅
+                </button>
+                <button onclick="switchScreen('stage4')" class="px-2 py-1 rounded-lg text-xs font-bold bg-orange-100 hover:bg-orange-200 text-orange-800 transition">
+                    4.길찾기
+                </button>
+                <button onclick="switchScreen('stage5')" class="px-2 py-1 rounded-lg text-xs font-bold bg-pink-100 hover:bg-pink-200 text-pink-800 transition">
+                    5.퀴즈
+                </button>
+                <button onclick="toggleMute()" id="muteBtn" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs" title="소리 켜기/끄기">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="w-full max-w-3xl flex-1 flex flex-col items-center justify-center px-3 sm:px-4 py-2 z-10">
+
+        <!-- ==================== 0. 인트로 화면 ==================== -->
+        <section id="screen-intro" class="w-full bg-white/90 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-indigo-200 text-center">
+            <div class="inline-block bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-jua px-4 py-1.5 rounded-full text-xs sm:text-sm mb-3 shadow-md animate-bounce">
+                ✨ 서울대학교 합격을 진심으로 축하해요! ✨
+            </div>
+
+            <h1 class="font-jua text-3xl sm:text-5xl text-indigo-950 mb-3 leading-tight">
+                사촌 언니의<br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">서울대 캠퍼스 라이프 대모험</span>
+            </h1>
+
+            <p class="text-slate-600 text-sm sm:text-base mb-5 max-w-md mx-auto">
+                수능 끝난 언니를 위한 특별 선물! 🎁<br>
+                <strong>5단계 미션</strong>, <strong>관악캠퍼스 탐방 지도</strong>, <strong>AI 질문창</strong>, 그리고 <strong>축하 수료증</strong>까지 한 번에 즐겨보세요!
+            </p>
+
+            <div class="max-w-xs mx-auto mb-5 bg-indigo-50/80 p-3.5 rounded-2xl border-2 border-indigo-100">
+                <label for="sisterNameInput" class="block font-jua text-indigo-900 text-sm sm:text-base mb-1.5">
+                    🎀 주인공(사촌 언니) 이름 입력
+                </label>
+                <input type="text" id="sisterNameInput" value="자랑스러운 우리 언니" maxlength="12"
+                    class="w-full text-center font-bold text-indigo-950 bg-white border-2 border-indigo-300 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"
+                    placeholder="예: 지민 언니">
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-6 text-left">
+                <div class="bg-sky-50 p-2.5 rounded-2xl border border-sky-200">
+                    <div class="text-xl mb-0.5">🏛️</div>
+                    <div class="font-jua text-sky-900 text-xs sm:text-sm">미션 1</div>
+                    <div class="text-[11px] text-sky-700 leading-tight">정문 '샤' 연타 & 부적 캐치</div>
+                </div>
+                <div class="bg-emerald-50 p-2.5 rounded-2xl border border-emerald-200">
+                    <div class="text-xl mb-0.5">🖱️</div>
+                    <div class="font-jua text-emerald-900 text-xs sm:text-sm">미션 2</div>
+                    <div class="text-[11px] text-emerald-700 leading-tight">인기 교양 수강신청 광클</div>
+                </div>
+                <div class="bg-purple-50 p-2.5 rounded-2xl border border-purple-200">
+                    <div class="text-xl mb-0.5">🚀</div>
+                    <div class="font-jua text-purple-900 text-xs sm:text-sm">미션 3</div>
+                    <div class="text-[11px] text-purple-700 leading-tight">학식 먹기 & 피버 슈팅</div>
+                </div>
+                <div class="bg-orange-50 p-2.5 rounded-2xl border border-orange-200">
+                    <div class="text-xl mb-0.5">🗺️</div>
+                    <div class="font-jua text-orange-900 text-xs sm:text-sm">미션 4</div>
+                    <div class="text-[11px] text-orange-700 leading-tight">관악 캠퍼스 길찾기 기억력</div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-pink-50 p-2.5 rounded-2xl border border-pink-200">
+                    <div class="text-xl mb-0.5">🎓</div>
+                    <div class="font-jua text-pink-900 text-xs sm:text-sm">미션 5</div>
+                    <div class="text-[11px] text-pink-700 leading-tight">새내기 일상 & 상식 퀴즈</div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="startGame()" class="jelly-btn w-full sm:w-auto px-7 py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-jua text-lg rounded-2xl">
+                    🎮 5단계 미션 출발!
+                </button>
+                <button onclick="switchScreen('mapGuide')" class="jelly-btn w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-white font-jua text-lg rounded-2xl">
+                    🗺️ 캠퍼스 탐방 지도
+                </button>
+                <button onclick="switchScreen('aiChat')" class="jelly-btn w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-purple-500 to-fuchsia-600 text-white font-jua text-lg rounded-2xl">
+                    🤖 AI 질문하기
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 1. STAGE 1: 서울대 정문('샤') 열기 ==================== -->
+        <section id="screen-stage1" class="hidden w-full bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-7 shadow-xl border-4 border-sky-200 text-center relative overflow-hidden">
+            <div class="flex justify-between items-center mb-2">
+                <span class="bg-sky-100 text-sky-800 font-jua px-3 py-1 rounded-full text-xs sm:text-sm">MISSION 1 / 5</span>
+                <span class="font-jua text-sky-700 text-xs sm:text-sm">목표: 합격 에너지 100% 돌파!</span>
+            </div>
+
+            <h2 class="font-jua text-2xl sm:text-3xl text-slate-800 mb-1">
+                🏛️ 서울대 정문('샤')을 활짝 열어라!
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mb-3">
+                정문을 빠르게 터치하고 떨어지는 <strong>🍀합격 부적/🔑황금 열쇠</strong>를 낚아채세요!
+            </p>
+
+            <div class="w-full bg-slate-200 rounded-full h-7 p-1 mb-4 shadow-inner relative overflow-hidden">
+                <div id="gateGaugeBar" class="bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-600 h-full rounded-full transition-all duration-150" style="width: 0%;"></div>
+                <span id="gateGaugeText" class="absolute inset-0 flex items-center justify-center font-jua text-sm text-slate-800">
+                    합격 에너지: 0%
+                </span>
+            </div>
+
+            <div id="gateArena" onclick="clickGate(event)" class="relative w-full h-72 sm:h-80 bg-gradient-to-b from-sky-100 via-blue-50 to-emerald-50 rounded-2xl border-2 border-sky-200 flex flex-col items-center justify-center cursor-pointer overflow-hidden shadow-inner">
+                <svg class="absolute bottom-0 w-full h-32 text-emerald-200/70 pointer-events-none" viewBox="0 0 400 100" preserveAspectRatio="none">
+                    <path d="M0,100 L0,60 Q80,10 160,55 T320,40 L400,65 L400,100 Z" fill="currentColor"/>
+                </svg>
+
+                <div id="shaGateContainer" class="relative z-10 transition-transform duration-300 flex flex-col items-center">
+                    <svg id="shaSvg" width="180" height="190" viewBox="0 0 200 210" class="glow-effect">
+                        <g id="gateLeft" class="transition-transform duration-700">
+                            <rect x="35" y="45" width="18" height="145" rx="4" fill="#1e3a8a"/>
+                            <rect x="35" y="45" width="55" height="16" rx="4" fill="#1e3a8a"/>
+                        </g>
+                        <g id="gateCenter" class="transition-transform duration-700">
+                            <rect x="92" y="20" width="18" height="170" rx="4" fill="#2563eb"/>
+                            <circle cx="101" cy="14" r="6" fill="#fbbf24"/>
+                        </g>
+                        <g id="gateRight" class="transition-transform duration-700">
+                            <rect x="148" y="45" width="18" height="145" rx="4" fill="#1e3a8a"/>
+                            <rect x="112" y="105" width="54" height="15" rx="4" fill="#1e3a8a"/>
+                        </g>
+                        <g id="gateLock">
+                            <rect x="76" y="115" width="48" height="38" rx="8" fill="#f59e0b" stroke="#fff" stroke-width="3"/>
+                            <path d="M86,115 V102 A14,14 0 0,1 114,102 V115" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+                            <circle cx="100" cy="132" r="5" fill="#78350f"/>
+                        </g>
+                    </svg>
+                    <div id="gateStatusBadge" class="mt-1 bg-white/90 px-4 py-1 rounded-full font-jua text-indigo-900 text-sm shadow">
+                        👆 여기를 연타해서 문을 여세요!
+                    </div>
+                </div>
+            </div>
+
+            <div id="stage1ClearBox" class="hidden mt-4 animate-bounce">
+                <button onclick="switchScreen('stage2')" class="jelly-btn px-8 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-jua text-lg sm:text-xl rounded-2xl">
+                    🎊 정문 통과! 미션 2: 수강신청 도전 ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 2. STAGE 2: 수강신청 광클 챌린지 ==================== -->
+        <section id="screen-stage2" class="hidden w-full bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-7 shadow-xl border-4 border-emerald-200 text-center">
+            <div class="flex justify-between items-center mb-2">
+                <span class="bg-emerald-100 text-emerald-800 font-jua px-3 py-1 rounded-full text-xs sm:text-sm">MISSION 2 / 5</span>
+                <div class="flex items-center gap-3 font-jua text-sm sm:text-base">
+                    <span class="text-rose-600">남은 시간: <span id="enrolTimer">15.0</span>초</span>
+                    <span class="text-emerald-700">신청 완료: <span id="enrolCount">0</span> / 5과목</span>
+                </div>
+            </div>
+
+            <h2 class="font-jua text-2xl sm:text-3xl text-slate-800 mb-1">
+                🖱️ 새내기 수강신청 광클 챌린지!
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mb-3">
+                도망다니는 <strong>[신청]</strong> 버튼을 5번 클릭해 꿀교양 시간표를 완성하세요! (함정 버튼 주의!)
+            </p>
+
+            <div id="enrolledSubjectsBar" class="min-h-[38px] bg-emerald-50 border border-emerald-200 rounded-2xl p-2 mb-3 flex flex-wrap justify-center gap-1.5 items-center text-xs font-bold text-emerald-800">
+                <span class="text-slate-400">아직 신청한 과목이 없습니다...</span>
+            </div>
+
+            <div id="enrolArena" class="relative w-full h-72 sm:h-80 bg-slate-50 rounded-2xl border-2 border-emerald-300 overflow-hidden shadow-inner flex flex-col items-center justify-center">
+                <div id="enrolStartOverlay" class="z-20 bg-white/90 p-5 rounded-2xl shadow-md border border-emerald-200">
+                    <div class="text-4xl mb-2">💻⏰</div>
+                    <h3 class="font-jua text-xl text-emerald-900 mb-1">수강신청 서버 오픈!</h3>
+                    <p class="text-xs text-slate-600 mb-4">15초 안에 움직이는 [신청] 버튼 5개를 잡으세요!</p>
+                    <button onclick="startEnrolmentGame()" class="jelly-btn px-7 py-2.5 bg-emerald-600 text-white font-jua text-lg rounded-xl">
+                        ⚡ 수강신청 시작!
+                    </button>
+                </div>
+
+                <button id="movingEnrolBtn" onclick="hitEnrolTarget(event)" class="hidden absolute z-10 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-jua text-sm sm:text-base rounded-xl shadow-lg border-2 border-white active:scale-90 transition-all duration-150">
+                    🖱️ [신청] 꿀강 잡기!
+                </button>
+
+                <button id="decoyEnrolBtn" onclick="hitDecoyTarget(event)" class="hidden absolute z-10 px-3 py-2 bg-rose-500 text-white font-jua text-xs sm:text-sm rounded-xl shadow-md border-2 border-white">
+                    💣 9시 팀플지옥
+                </button>
+            </div>
+
+            <div id="stage2ResultBox" class="hidden mt-4">
+                <p id="stage2ResultMsg" class="font-jua text-lg text-emerald-800 mb-2"></p>
+                <button id="stage2NextBtn" onclick="switchScreen('stage3')" class="jelly-btn px-8 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-jua text-lg rounded-2xl">
+                    🎉 시간표 완성! 미션 3: 학식 슈팅 ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 3. STAGE 3: 학식 쟁반 쌓기 & 콤보 디펜스 슈팅 ==================== -->
+        <section id="screen-stage3" class="hidden w-full bg-white/90 backdrop-blur-md rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-purple-200 text-center">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                <span class="bg-purple-100 text-purple-800 font-jua px-3 py-1 rounded-full text-xs sm:text-sm">MISSION 3 / 5</span>
+                <div class="flex items-center gap-2 sm:gap-3 font-jua text-xs sm:text-base">
+                    <span id="comboBadge" class="hidden bg-gradient-to-r from-amber-400 to-rose-500 text-white px-2.5 py-0.5 rounded-full animate-pulse">
+                        🔥 0 COMBO!
+                    </span>
+                    <span class="text-rose-600">체력: <span id="s3Hp">❤️❤️❤️</span></span>
+                    <span class="text-indigo-700">점수: <span id="s3Score">0</span> / 1200</span>
+                </div>
+            </div>
+
+            <h2 class="font-jua text-xl sm:text-2xl text-slate-800 mb-1">
+                🚀 학식 쟁반 쌓기 & 캠퍼스 콤보 디펜스!
+            </h2>
+            <p class="text-xs text-slate-500 mb-2.5">
+                <strong>방해물(⏰지각, 📝과제)</strong>은 쏘고 <strong>보너스(🍛학식, 🧋버블티, 💯A+)</strong>를 연속으로 먹어 <strong>피버 모드</strong>를 터뜨리세요!
+            </p>
+
+            <div id="canvasWrapper" class="relative w-full h-80 sm:h-96 bg-slate-900 rounded-2xl overflow-hidden shadow-inner border-4 border-purple-300 transition-all">
+                <canvas id="gameCanvas"></canvas>
+
+                <div id="s3Overlay" class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-white z-20">
+                    <div id="s3OverlayIcon" class="text-5xl mb-2 animate-bounce">🍛</div>
+                    <h3 id="s3OverlayTitle" class="font-jua text-2xl sm:text-3xl mb-2 text-amber-300">
+                        학식 & 콤보 슈팅 준비!
+                    </h3>
+                    <p id="s3OverlayDesc" class="text-xs sm:text-sm text-slate-200 mb-5 max-w-xs leading-relaxed">
+                        5콤보 이상 달성 시 <strong>더블 레이저 피버 타임</strong> 발동!<br>
+                        마우스, 터치, 또는 하단 버튼으로 조종하세요.
+                    </p>
+                    <button id="s3ActionBtn" onclick="startStage3Game()" class="jelly-btn px-8 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-jua text-lg rounded-2xl">
+                        🔥 캠퍼스 디펜스 시작!
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex justify-center gap-4 mt-3">
+                <button onmousedown="setMoveDir(-1)" onmouseup="setMoveDir(0)" ontouchstart="setMoveDir(-1)" ontouchend="setMoveDir(0)"
+                    class="jelly-btn flex-1 max-w-[140px] py-2.5 bg-indigo-100 text-indigo-900 font-jua text-base sm:text-lg rounded-2xl">
+                    ◀ 왼쪽
+                </button>
+                <button onmousedown="setMoveDir(1)" onmouseup="setMoveDir(0)" ontouchstart="setMoveDir(1)" ontouchend="setMoveDir(0)"
+                    class="jelly-btn flex-1 max-w-[140px] py-2.5 bg-indigo-100 text-indigo-900 font-jua text-base sm:text-lg rounded-2xl">
+                    오른쪽 ▶
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 4. STAGE 4: 관악 캠퍼스 길찾기 메모리 ==================== -->
+        <section id="screen-stage4" class="hidden w-full bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-7 shadow-xl border-4 border-orange-200 text-center">
+            <div class="flex justify-between items-center mb-2">
+                <span class="bg-orange-100 text-orange-800 font-jua px-3 py-1 rounded-full text-xs sm:text-sm">MISSION 4 / 5</span>
+                <span id="memoryRoundBadge" class="font-jua text-orange-700 text-sm sm:text-base">라운드 1 / 2</span>
+            </div>
+
+            <h2 class="font-jua text-2xl sm:text-3xl text-slate-800 mb-1">
+                🗺️ 넓은 서울대 캠퍼스 길찾기 메모리!
+            </h2>
+            <p id="memoryStatusText" class="text-xs sm:text-sm font-bold text-orange-600 mb-4">
+                캠퍼스 건물들이 반짝이는 순서를 잘 기억했다가 똑같이 눌러주세요!
+            </p>
+
+            <div id="campusMapGrid" class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-5">
+                <button onclick="clickCampusNode(0)" id="node-0" class="campus-node h-24 sm:h-28 bg-orange-50 border-2 border-orange-200 rounded-2xl flex flex-col items-center justify-center transition-all duration-150 shadow-sm">
+                    <span class="text-3xl sm:text-4xl mb-1">🏛️</span>
+                    <span class="font-jua text-xs sm:text-sm text-slate-700">정문 (샤)</span>
+                </button>
+                <button onclick="clickCampusNode(1)" id="node-1" class="campus-node h-24 sm:h-28 bg-orange-50 border-2 border-orange-200 rounded-2xl flex flex-col items-center justify-center transition-all duration-150 shadow-sm">
+                    <span class="text-3xl sm:text-4xl mb-1">📚</span>
+                    <span class="font-jua text-xs sm:text-sm text-slate-700">중앙도서관</span>
+                </button>
+                <button onclick="clickCampusNode(2)" id="node-2" class="campus-node h-24 sm:h-28 bg-orange-50 border-2 border-orange-200 rounded-2xl flex flex-col items-center justify-center transition-all duration-150 shadow-sm">
+                    <span class="text-3xl sm:text-4xl mb-1">🦆</span>
+                    <span class="font-jua text-xs sm:text-sm text-slate-700">자하연 연못</span>
+                </button>
+                <button onclick="clickCampusNode(3)" id="node-3" class="campus-node h-24 sm:h-28 bg-orange-50 border-2 border-orange-200 rounded-2xl flex flex-col items-center justify-center transition-all duration-150 shadow-sm">
+                    <span class="text-3xl sm:text-4xl mb-1">🍛</span>
+                    <span class="font-jua text-xs sm:text-sm text-slate-700">학생회관 식당</span>
+                </button>
+                <button onclick="clickCampusNode(4)" id="node-4" class="campus-node h-24 sm:h-28 bg-orange-50 border-2 border-orange-200 rounded-2xl flex flex-col items-center justify-center transition-all duration-150 shadow-sm">
+                    <span class="text-3xl sm:text-4xl mb-1">🚌</span>
+                    <span class="font-jua text-xs sm:text-sm text-slate-700">셔틀버스 정류장</span>
+                </button>
+                <button onclick="clickCampusNode(5)" id="node-5" class="campus-node h-24 sm:h-28 bg-orange-50 border-2 border-orange-200 rounded-2xl flex flex-col items-center justify-center transition-all duration-150 shadow-sm">
+                    <span class="text-3xl sm:text-4xl mb-1">🏢</span>
+                    <span class="font-jua text-xs sm:text-sm text-slate-700">관악사 기숙사</span>
+                </button>
+            </div>
+
+            <div class="flex justify-center gap-3">
+                <button id="memoryStartBtn" onclick="startMemoryRound()" class="jelly-btn px-7 py-3 bg-orange-500 text-white font-jua text-lg rounded-2xl">
+                    👀 경로 보기 시작!
+                </button>
+                <button id="stage4NextBtn" onclick="switchScreen('stage5')" class="hidden jelly-btn px-8 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-jua text-lg rounded-2xl">
+                    🧭 캠퍼스 마스터! 마지막 퀴즈 ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 5. STAGE 5: 서울대생 일상 & 복습 퀴즈 ==================== -->
+        <section id="screen-stage5" class="hidden w-full bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-7 shadow-xl border-4 border-pink-200 text-center">
+            <div class="flex justify-between items-center mb-3">
+                <span class="bg-pink-100 text-pink-800 font-jua px-3 py-1 rounded-full text-xs sm:text-sm">MISSION 5 / 5</span>
+                <span id="quizProgressText" class="font-jua text-pink-700 text-sm sm:text-base">문제 1 / 5</span>
+            </div>
+
+            <h2 class="font-jua text-2xl sm:text-3xl text-slate-800 mb-2">
+                📚 서울대 새내기 일상 & 상식 복습 퀴즈
+            </h2>
+
+            <div class="bg-pink-50/90 border border-pink-200 rounded-2xl p-2.5 mb-4 flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
+                <span class="text-xs font-bold text-pink-800">🎒 캠퍼스 아이템:</span>
+                <div id="quizItemsBox" class="flex gap-2 text-lg sm:text-xl">
+                    <span class="opacity-30 grayscale" title="서울대 과잠">🧥</span>
+                    <span class="opacity-30 grayscale" title="학생증(S-Card)">💳</span>
+                    <span class="opacity-30 grayscale" title="전공 원서">📘</span>
+                    <span class="opacity-30 grayscale" title="자하연 커피">🧋</span>
+                    <span class="opacity-30 grayscale" title="학사모">🎓</span>
+                </div>
+            </div>
+
+            <div id="quizCard" class="bg-white rounded-2xl p-5 border-2 border-pink-100 shadow-sm mb-4 text-left">
+                <div class="inline-block bg-indigo-100 text-indigo-800 text-xs font-bold px-2.5 py-1 rounded-lg mb-2" id="quizCategory">
+                    캠퍼스 상식
+                </div>
+                <h3 id="quizQuestion" class="font-jua text-lg sm:text-xl text-slate-800 mb-4 leading-snug">
+                    질문이 여기에 표시됩니다.
+                </h3>
+                <div id="quizOptions" class="space-y-2.5"></div>
+            </div>
+
+            <div id="quizFeedback" class="hidden rounded-2xl p-4 mb-4 text-sm sm:text-base font-medium"></div>
+
+            <button id="nextQuizBtn" onclick="nextQuiz()" class="hidden jelly-btn w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-jua text-lg rounded-2xl">
+                다음 문제로! ➡️
+            </button>
+        </section>
+
+        <!-- ==================== 6. 서울대 관악캠퍼스 일러스트 & 탐방 경로 가이드 ==================== -->
+        <section id="screen-mapGuide" class="hidden w-full bg-white/95 backdrop-blur-md rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-teal-200 text-center">
+            <div class="flex justify-between items-center mb-2">
+                <span class="bg-teal-100 text-teal-800 font-jua px-3 py-1 rounded-full text-xs sm:text-sm">📱 모바일 캠퍼스 가이드</span>
+                <span class="font-jua text-teal-700 text-xs sm:text-sm">관악캠퍼스 한눈에 보기</span>
+            </div>
+
+            <h2 class="font-jua text-2xl sm:text-3xl text-slate-800 mb-1">
+                🗺️ 서울대 풍경 & 추천 탐방 경로
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mb-3">
+                코스를 고르고 지도 위의 <strong>건물 핀</strong>을 터치하면 풍경 일러스트와 대학생활 꿀팁이 나와요!
+            </p>
+
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <button id="routeBtn-freshman" onclick="selectCampusRoute('freshman')" class="jelly-btn py-2.5 px-3 bg-teal-600 text-white font-jua text-xs sm:text-sm rounded-xl border-2 border-teal-700">
+                    🎒 ① 새내기 필수 투어 코스
+                </button>
+                <button id="routeBtn-healing" onclick="selectCampusRoute('healing')" class="jelly-btn py-2.5 px-3 bg-slate-100 text-slate-700 font-jua text-xs sm:text-sm rounded-xl border-2 border-slate-200">
+                    🌸 ② 자하연 & 버들골 힐링 산책
+                </button>
+            </div>
+
+            <div class="relative w-full bg-gradient-to-b from-sky-100 via-emerald-50 to-teal-100 rounded-2xl border-2 border-teal-300 overflow-hidden shadow-inner mb-3">
+                <svg viewBox="0 0 600 360" class="w-full h-auto block select-none">
+                    <path d="M0,120 Q120,25 250,95 T480,45 L600,85 L600,360 L0,360 Z" fill="#bbf7d0" opacity="0.65"/>
+                    <path d="M0,165 Q180,85 340,145 T600,110 L600,360 L0,360 Z" fill="#86efac" opacity="0.55"/>
+                    <text x="485" y="45" font-size="14" font-family="Jua, sans-serif" fill="#15803d">⛰️ 관악산</text>
+
+                    <path d="M70,295 C140,290 180,235 265,220 C350,205 420,175 510,150" fill="none" stroke="#cbd5e1" stroke-width="18" stroke-linecap="round"/>
+                    <path d="M265,220 C295,260 365,285 470,275" fill="none" stroke="#cbd5e1" stroke-width="16" stroke-linecap="round"/>
+
+                    <path id="activeRoutePath" d="M75,295 L185,250 L285,215 L395,180 L505,150" fill="none" stroke="#0d9488" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="route-dash"/>
+
+                    <ellipse cx="385" cy="195" rx="34" ry="18" fill="#38bdf8" opacity="0.75" stroke="#0284c7" stroke-width="2"/>
+                    <ellipse cx="280" cy="230" rx="38" ry="20" fill="#4ade80" opacity="0.8" stroke="#16a34a" stroke-width="2"/>
+
+                    <g onclick="selectLandmark(0)" class="cursor-pointer">
+                        <circle id="pinBg-0" cx="75" cy="295" r="22" fill="#1d4ed8" stroke="#fff" stroke-width="3"/>
+                        <text x="75" y="301" text-anchor="middle" font-size="18">🏛️</text>
+                        <rect x="33" y="321" width="84" height="20" rx="8" fill="#1e3a8a"/>
+                        <text x="75" y="335" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="#fff">1. 정문 (샤)</text>
+                    </g>
+
+                    <g onclick="selectLandmark(1)" class="cursor-pointer">
+                        <circle id="pinBg-1" cx="185" cy="250" r="22" fill="#0d9488" stroke="#fff" stroke-width="3"/>
+                        <text x="185" y="256" text-anchor="middle" font-size="18">🚌</text>
+                        <rect x="137" y="276" width="96" height="20" rx="8" fill="#115e59"/>
+                        <text x="185" y="290" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="#fff">2. 셔틀·행정관</text>
+                    </g>
+
+                    <g onclick="selectLandmark(2)" class="cursor-pointer">
+                        <circle id="pinBg-2" cx="285" cy="215" r="22" fill="#0d9488" stroke="#fff" stroke-width="3"/>
+                        <text x="285" y="221" text-anchor="middle" font-size="18">📚</text>
+                        <rect x="239" y="241" width="92" height="20" rx="8" fill="#115e59"/>
+                        <text x="285" y="255" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="#fff">3. 중앙도서관</text>
+                    </g>
+
+                    <g onclick="selectLandmark(3)" class="cursor-pointer">
+                        <circle id="pinBg-3" cx="395" cy="180" r="22" fill="#0d9488" stroke="#fff" stroke-width="3"/>
+                        <text x="395" y="186" text-anchor="middle" font-size="18">🦆</text>
+                        <rect x="351" y="206" width="88" height="20" rx="8" fill="#115e59"/>
+                        <text x="395" y="220" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="#fff">4. 자하연 연못</text>
+                    </g>
+
+                    <g onclick="selectLandmark(4)" class="cursor-pointer">
+                        <circle id="pinBg-4" cx="505" cy="150" r="22" fill="#0d9488" stroke="#fff" stroke-width="3"/>
+                        <text x="505" y="156" text-anchor="middle" font-size="18">🍛</text>
+                        <rect x="459" y="176" width="92" height="20" rx="8" fill="#115e59"/>
+                        <text x="505" y="190" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="#fff">5. 학생회관 학식</text>
+                    </g>
+
+                    <g onclick="selectLandmark(5)" class="cursor-pointer">
+                        <circle id="pinBg-5" cx="465" cy="275" r="22" fill="#0d9488" stroke="#fff" stroke-width="3"/>
+                        <text x="465" y="281" text-anchor="middle" font-size="18">🌳</text>
+                        <rect x="419" y="301" width="92" height="20" rx="8" fill="#115e59"/>
+                        <text x="465" y="315" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="#fff">6. 버들골 광장</text>
+                    </g>
+                </svg>
+            </div>
+
+            <div id="routeStepsBar" class="bg-teal-50 border border-teal-200 rounded-xl p-2 mb-3 text-xs font-bold text-teal-900 flex flex-wrap items-center justify-center gap-1">
+            </div>
+
+            <div class="bg-gradient-to-br from-white to-teal-50/70 rounded-2xl p-4 border-2 border-teal-200 text-left shadow-sm">
+                <div class="flex flex-col sm:flex-row gap-4 items-center">
+                    <div id="landmarkArtBox" class="w-full sm:w-44 h-32 rounded-xl overflow-hidden border border-teal-200 shrink-0 shadow-inner">
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span id="landmarkStepBadge" class="bg-teal-600 text-white text-xs font-jua px-2.5 py-0.5 rounded-full">SPOT 1</span>
+                            <span id="landmarkWalkTime" class="text-xs font-bold text-teal-700">🚶 관악캠퍼스 출발점</span>
+                        </div>
+                        <h3 id="landmarkTitle" class="font-jua text-xl text-slate-800 mb-1">
+                            🏛️ 서울대학교 정문 ('샤')
+                        </h3>
+                        <p id="landmarkDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-2">
+                            서울대학교의 가장 유명한 랜드마크!
+                        </p>
+                        <div id="landmarkTip" class="bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 text-xs font-bold text-amber-900">
+                            💡 새내기 꿀팁
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 7. 언니가 질문하고 AI가 답하는 질문창 ==================== -->
+        <section id="screen-aiChat" class="hidden w-full bg-white/95 backdrop-blur-md rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-purple-200 text-left flex flex-col">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-purple-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center text-2xl shadow">
+                        🤖
+                    </div>
+                    <div>
+                        <h2 class="font-jua text-lg sm:text-2xl text-indigo-950 leading-tight">
+                            언니의 서울대 AI 비서
+                        </h2>
+                        <p class="text-xs text-purple-700 font-bold">
+                            ● 캠퍼스 생활·수강신청·학식·동아리 무엇이든 물어보세요! (+20점)
+                        </p>
+                    </div>
+                </div>
+                <button onclick="resetAiChat()" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 font-jua text-xs border border-purple-200 transition">
+                    🔄 대화 초기화
+                </button>
+            </div>
+
+            <!-- 빠른 질문 칩 버튼 -->
+            <div class="my-3">
+                <div class="text-[11px] font-bold text-slate-400 mb-1.5">⚡ 추천 질문 골라보기 (탭하면 바로 질문!)</div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="sendQuickQuestion('수강신청 꿀팁 알려줘')" class="px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold border border-indigo-200 transition">
+                        🖱️ 수강신청 꿀팁 알려줘
+                    </button>
+                    <button onclick="sendQuickQuestion('학식 맛집이랑 캠퍼스 음식 추천해줘')" class="px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold border border-amber-200 transition">
+                        🍛 학식 맛집 추천해줘
+                    </button>
+                    <button onclick="sendQuickQuestion('기숙사랑 셔틀버스 생활은 어때?')" class="px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-bold border border-teal-200 transition">
+                        🚌 기숙사·셔틀 생활 어때?
+                    </button>
+                    <button onclick="sendQuickQuestion('동아리랑 대학 축제 문화 궁금해')" class="px-3 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 text-pink-900 text-xs font-bold border border-pink-200 transition">
+                        🎭 동아리·축제 문화 궁금해
+                    </button>
+                    <button onclick="sendQuickQuestion('동생이 전하는 축하 한마디 듣고 싶어')" class="px-3 py-1.5 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-900 text-xs font-bold border border-purple-200 transition">
+                        💖 축하 한마디 보여줘
+                    </button>
+                </div>
+            </div>
+
+            <!-- 채팅 로그 영역 -->
+            <div id="aiChatMessages" class="chat-scroll h-72 sm:h-80 overflow-y-auto bg-gradient-to-b from-purple-50/50 to-indigo-50/40 rounded-2xl p-3.5 border-2 border-purple-100 space-y-3 mb-3">
+                <!-- 메시지가 동적으로 추가됩니다 -->
+            </div>
+
+            <!-- 질문 입력 폼 -->
+            <form id="aiChatForm" onsubmit="handleAiChatSubmit(event)" class="flex items-center gap-2">
+                <input type="text" id="aiChatInput"
+                    placeholder="예: 1교시 지각 안 하는 법, 자하연 근처 카페, 과잠 추천 등 자유롭게 물어보세요!"
+                    class="flex-1 bg-white border-2 border-purple-300 focus:border-indigo-500 rounded-2xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none shadow-sm">
+                <button type="submit" class="jelly-btn px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-jua text-sm sm:text-base rounded-2xl shrink-0">
+                    질문하기 ✉️
+                </button>
+            </form>
+        </section>
+
+        <!-- ==================== 8. 엔딩: 등급 발표 & 합격 축하 수료증 ==================== -->
+        <section id="screen-ending" class="hidden w-full bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-8 shadow-2xl border-4 border-amber-300 text-center">
+            <div class="inline-block bg-gradient-to-r from-amber-400 to-orange-500 text-white font-jua px-4 py-1 rounded-full text-xs sm:text-sm mb-2 shadow">
+                🏆 현재 누적 점수 <span id="finalTotalScore">0</span>점 🏆
+            </div>
+
+            <div id="finalRankBadge" class="font-jua text-lg sm:text-xl text-indigo-700 mb-2">
+                👑 최종 등급: 관악 캠퍼스 전설의 슈퍼 인싸 새내기!
+            </div>
+
+            <div id="certificateCard" class="relative bg-gradient-to-br from-amber-50 via-white to-indigo-50 border-4 border-double border-amber-400 rounded-2xl p-6 sm:p-8 my-3 shadow-inner text-center">
+                <div class="text-3xl sm:text-4xl mb-2">🏛️ 🎓 🌸</div>
+                <h2 class="font-jua text-2xl sm:text-4xl text-indigo-950 tracking-wide mb-1">
+                    서울대학교 입학 축하 수료증
+                </h2>
+                <p class="text-xs text-amber-700 font-bold tracking-widest uppercase mb-4">
+                    SEOUL NATIONAL UNIVERSITY HONORARY CERTIFICATE
+                </p>
+
+                <div class="text-lg sm:text-2xl font-jua text-slate-800 mb-4">
+                    수신: <span id="certSisterName" class="text-indigo-600 underline decoration-wavy decoration-amber-400 underline-offset-4">자랑스러운 우리 언니</span>
+                </div>
+
+                <p id="certMessageDisplay" class="text-slate-700 text-sm sm:text-base leading-relaxed max-w-lg mx-auto bg-white/80 p-4 rounded-xl border border-amber-200/80 whitespace-pre-line mb-5"></p>
+
+                <div class="flex justify-center gap-2.5 text-xl sm:text-2xl mb-4">
+                    <span title="정문 돌파">🏛️</span>
+                    <span title="수강신청 올클">🖱️</span>
+                    <span title="학식 디펜스">🍛</span>
+                    <span title="캠퍼스 길찾기">🗺️</span>
+                    <span title="학사모">🎓</span>
+                </div>
+
+                <div class="flex justify-between items-end text-xs sm:text-sm text-slate-500 pt-3 border-t border-amber-200">
+                    <span id="certDate">합격 축하 기념</span>
+                    <span class="font-jua text-indigo-900 text-base">발급자: <span id="certSenderName">언니를 응원하는 사촌동생</span> 💌</span>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-left mt-4">
+                <h3 class="font-jua text-base text-slate-700 mb-2 flex items-center gap-1.5">
+                    ✏️ 축하 수료증 내용 직접 꾸미기
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">언니 이름/호칭</label>
+                        <input type="text" id="editSisterName" oninput="updateCertificate()"
+                            class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3 py-1.5 font-bold text-indigo-900">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">보내는 사람</label>
+                        <input type="text" id="editSenderName" value="언니를 응원하는 사촌동생" oninput="updateCertificate()"
+                            class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3 py-1.5 font-bold text-slate-800">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">축하 편지 내용</label>
+                    <textarea id="editMessageInput" rows="3" oninput="updateCertificate()"
+                        class="w-full text-sm bg-white border border-slate-300 rounded-xl p-2.5 text-slate-700 leading-relaxed"></textarea>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3 mt-5">
+                <button onclick="fireConfettiBurst()" class="jelly-btn px-6 py-3 bg-gradient-to-r from-amber-400 to-orange-500 text-white font-jua text-base sm:text-lg rounded-2xl">
+                    🎆 축포 다시 터뜨리기!
+                </button>
+                <button onclick="copyCertificateText()" class="jelly-btn px-6 py-3 bg-indigo-600 text-white font-jua text-base sm:text-lg rounded-2xl">
+                    📋 축하 메시지 복사하기
+                </button>
+            </div>
+            <div id="copyToast" class="hidden mt-2 text-xs font-bold text-emerald-600">
+                ✅ 축하 메시지가 클립보드에 복사되었어요! 카카오톡에 붙여넣기 해보세요!
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 모바일 엄지손가락 최적화 4개 하단 고정 탭 내비게이션 -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t-2 border-indigo-100 shadow-2xl z-40 px-2 py-1.5">
+        <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1.5">
+            <button id="bottomTab-game" onclick="switchScreen('stage1')" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-indigo-50 text-indigo-800 font-jua text-xs transition">
+                <span class="text-base leading-none mb-0.5">🎮</span>
+                <span>미션</span>
+            </button>
+            <button id="bottomTab-map" onclick="switchScreen('mapGuide')" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-teal-50 text-teal-800 font-jua text-xs transition">
+                <span class="text-base leading-none mb-0.5">🗺️</span>
+                <span>탐방 경로</span>
+            </button>
+            <button id="bottomTab-ai" onclick="switchScreen('aiChat')" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-purple-50 text-purple-800 font-jua text-xs transition">
+                <span class="text-base leading-none mb-0.5">🤖</span>
+                <span>AI 질문창</span>
+            </button>
+            <button id="bottomTab-cert" onclick="switchScreen('ending')" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-amber-50 text-amber-800 font-jua text-xs transition">
+                <span class="text-base leading-none mb-0.5">🎓</span>
+                <span>수료증</span>
+            </button>
+        </div>
+    </nav>
+
+    <footer class="w-full text-center py-3 text-xs text-slate-500 z-10">
+        🎓 서울대학교 합격을 진심으로 축하합니다! • 사촌 언니 헌정 캠퍼스 탐방 & 미니 게임
+    </footer>
+
+    <script>
+        /* ==========================================================================
+           0. 전역 상태, 점수, 등급, 하단 탭 내비게이션 & 화면 전환
+           ========================================================================== */
+        const ALL_SCREENS = [
+            'intro',
+            'stage1',
+            'stage2',
+            'stage3',
+            'stage4',
+            'stage5',
+            'mapGuide',
+            'aiChat',
+            'ending'
+        ];
+
+        let totalScore = 0;
+        let sisterName = '자랑스러운 우리 언니';
+        let currentScreen = 'intro';
+        let isMuted = false;
+        let audioCtx = null;
+
+        function getRankLabel(score) {
+            if (score >= 2500) return '👑 관악 캠퍼스 전설의 슈퍼 인싸 새내기!';
+            if (score >= 1800) return '🌟 센스 만점 서울대 캠퍼스 에이스!';
+            if (score >= 1100) return '🎓 씩씩하게 적응 중인 멋쟁이 새내기!';
+            return '🌸 설레는 첫걸음을 내디딘 새내기!';
+        }
+
+        function updateScoreHeader() {
+            try {
+                const scoreEl = document.getElementById('totalScoreDisplay');
+                const rankEl = document.getElementById('headerRankChip');
+                if (scoreEl) scoreEl.textContent = totalScore;
+                if (rankEl) rankEl.textContent = getRankLabel(totalScore);
+            } catch (err) {
+                console.error('점수 헤더 갱신 오류:', err);
+            }
+        }
+
+        function addTotalScore(points) {
+            try {
+                const num = Number(points) || 0;
+                totalScore = Math.max(0, totalScore + num);
+                updateScoreHeader();
+            } catch (err) {
+                console.error('점수 추가 오류:', err);
+            }
+        }
+
+        function updateBottomNavActive(screenName) {
+            try {
+                const tabs = {
+                    game: document.getElementById('bottomTab-game'),
+                    map: document.getElementById('bottomTab-map'),
+                    ai: document.getElementById('bottomTab-ai'),
+                    cert: document.getElementById('bottomTab-cert')
+                };
+
+                const inactiveClasses = {
+                    game: ['bg-indigo-50', 'text-indigo-800', 'ring-0', 'scale-100'],
+                    map: ['bg-teal-50', 'text-teal-800', 'ring-0', 'scale-100'],
+                    ai: ['bg-purple-50', 'text-purple-800', 'ring-0', 'scale-100'],
+                    cert: ['bg-amber-50', 'text-amber-800', 'ring-0', 'scale-100']
+                };
+
+                const activeClasses = {
+                    game: ['bg-indigo-600', 'text-white', 'ring-2', 'ring-indigo-300', 'scale-[1.03]'],
+                    map: ['bg-teal-600', 'text-white', 'ring-2', 'ring-teal-300', 'scale-[1.03]'],
+                    ai: ['bg-purple-600', 'text-white', 'ring-2', 'ring-purple-300', 'scale-[1.03]'],
+                    cert: ['bg-amber-500', 'text-white', 'ring-2', 'ring-amber-300', 'scale-[1.03]']
+                };
+
+                Object.keys(tabs).forEach(key => {
+                    const btn = tabs[key];
+                    if (!btn) return;
+                    btn.classList.remove(...activeClasses[key], ...inactiveClasses[key]);
+                    btn.classList.add(...inactiveClasses[key]);
+                });
+
+                let activeKey = null;
+                if (['stage1', 'stage2', 'stage3', 'stage4', 'stage5'].includes(screenName)) {
+                    activeKey = 'game';
+                } else if (screenName === 'mapGuide') {
+                    activeKey = 'map';
+                } else if (screenName === 'aiChat') {
+                    activeKey = 'ai';
+                } else if (screenName === 'ending') {
+                    activeKey = 'cert';
+                }
+
+                if (activeKey && tabs[activeKey]) {
+                    tabs[activeKey].classList.remove(...inactiveClasses[activeKey]);
+                    tabs[activeKey].classList.add(...activeClasses[activeKey]);
+                }
+            } catch (err) {
+                console.error('하단 탭 강조 오류:', err);
+            }
+        }
+
+        function stopActiveLoopsOnLeave(prevScreen) {
+            try {
+                if (prevScreen === 'stage1') {
+                    stopStage1Charms();
+                } else if (prevScreen === 'stage2') {
+                    stopEnrolmentGame();
+                } else if (prevScreen === 'stage3') {
+                    stopStage3Game();
+                } else if (prevScreen === 'stage4') {
+                    memoryAcceptingInput = false;
+                    memoryShowingSequence = false;
+                    clearMemoryTimers();
+                }
+            } catch (err) {
+                console.error('화면 전환 정리 오류:', err);
+            }
+        }
+
+        function switchScreen(targetScreen) {
+            try {
+                if (!ALL_SCREENS.includes(targetScreen)) {
+                    targetScreen = 'intro';
+                }
+
+                const nameInput = document.getElementById('sisterNameInput');
+                if (nameInput && nameInput.value.trim()) {
+                    sisterName = nameInput.value.trim();
+                }
+
+                stopActiveLoopsOnLeave(currentScreen);
+                currentScreen = targetScreen;
+
+                ALL_SCREENS.forEach(scr => {
+                    const el = document.getElementById(`screen-${scr}`);
+                    if (el) {
+                        if (scr === targetScreen) {
+                            el.classList.remove('hidden');
+                        } else {
+                            el.classList.add('hidden');
+                        }
+                    }
+                });
+
+                const titleEl = document.getElementById('headerTitle');
+                if (titleEl) {
+                    titleEl.textContent = `${sisterName}의 캠퍼스 대모험!`;
+                }
+
+                updateBottomNavActive(targetScreen);
+                playSound('click');
+
+                if (targetScreen === 'stage1') {
+                    initStage1();
+                } else if (targetScreen === 'stage2') {
+                    resetStage2UI();
+                } else if (targetScreen === 'stage3') {
+                    resizeGameCanvas();
+                    resetStage3Overlay();
+                } else if (targetScreen === 'stage4') {
+                    resetStage4UI();
+                } else if (targetScreen === 'stage5') {
+                    initStage5Quiz();
+                } else if (targetScreen === 'mapGuide') {
+                    initMapGuide();
+                } else if (targetScreen === 'aiChat') {
+                    initAiChat();
+                } else if (targetScreen === 'ending') {
+                    initEnding();
+                }
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (err) {
+                console.error('화면 전환 오류:', err);
+            }
+        }
+
+        function startGame() {
+            const nameInput = document.getElementById('sisterNameInput');
+            if (nameInput && nameInput.value.trim()) {
+                sisterName = nameInput.value.trim();
+            }
+            totalScore = 0;
+            updateScoreHeader();
+            fireConfettiBurst();
+            switchScreen('stage1');
+        }
+
+        /* ==========================================================================
+           1. Web Audio API 효과음 생성기 (외부 음원 불필요)
+           ========================================================================== */
+        function ensureAudioContext() {
+            if (isMuted) return null;
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('muteBtn');
+            if (btn) btn.textContent = isMuted ? '🔇' : '🔊';
+            if (!isMuted) {
+                ensureAudioContext();
+                playSound('click');
+            }
+        }
+
+        function playSound(type) {
+            try {
+                const ctx = ensureAudioContext();
+                if (!ctx) return;
+
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                    osc.start(now);
+                    osc.stop(now + 0.07);
+                } else if (type === 'item') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(660, now);
+                    osc.frequency.exponentialRampToValueAtTime(1040, now + 0.12);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                    osc.start(now);
+                    osc.stop(now + 0.13);
+                } else if (type === 'laser') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(240, now + 0.08);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'hit') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(95, now + 0.14);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'node') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(660, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                    osc.start(now);
+                    osc.stop(now + 0.11);
+                } else if (type === 'success') {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((freq, idx) => {
+                        const nOsc = ctx.createOscillator();
+                        const nGain = ctx.createGain();
+                        nOsc.type = 'triangle';
+                        nOsc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                        nGain.gain.setValueAtTime(0.11, now + idx * 0.08);
+                        nGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
+                        nOsc.connect(nGain);
+                        nGain.connect(ctx.destination);
+                        nOsc.start(now + idx * 0.08);
+                        nOsc.stop(now + idx * 0.08 + 0.23);
+                    });
+                }
+            } catch (err) {
+                console.error('효과음 재생 오류:', err);
+            }
+        }
+
+        /* ==========================================================================
+           2. 폭죽(Confetti) 오버레이 애니메이션
+           ========================================================================== */
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const confettiCtx = confettiCanvas ? confettiCanvas.getContext('2d') : null;
+        let confettiParticles = [];
+        let confettiAnimId = null;
+
+        function resizeConfettiCanvas() {
+            if (!confettiCanvas) return;
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', () => {
+            resizeConfettiCanvas();
+            if (currentScreen === 'stage3') resizeGameCanvas();
+        });
+        resizeConfettiCanvas();
+
+        function fireConfettiBurst() {
+            if (!confettiCanvas || !confettiCtx) return;
+            resizeConfettiCanvas();
+            const colors = ['#3b82f6', '#ec4899', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444'];
+            for (let i = 0; i < 85; i++) {
+                confettiParticles.push({
+                    x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+                    y: confettiCanvas.height * 0.35,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: (Math.random() - 0.85) * 14,
+                    size: 5 + Math.random() * 7,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.25,
+                    life: 1
+                });
+            }
+            if (!confettiAnimId) {
+                animateConfetti();
+            }
+        }
+
+        function animateConfetti() {
+            if (!confettiCanvas || !confettiCtx) return;
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+            confettiParticles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.32;
+                p.vx *= 0.99;
+                p.rotation += p.vRot;
+                p.life -= 0.012;
+            });
+
+            confettiParticles = confettiParticles.filter(p => p.life > 0 && p.y < confettiCanvas.height + 40);
+
+            confettiParticles.forEach(p => {
+                confettiCtx.save();
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate(p.rotation);
+                confettiCtx.globalAlpha = Math.max(0, p.life);
+                confettiCtx.fillStyle = p.color;
+                confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+                confettiCtx.restore();
+            });
+
+            if (confettiParticles.length > 0) {
+                confettiAnimId = requestAnimationFrame(animateConfetti);
+            } else {
+                confettiAnimId = null;
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+
+        /* ==========================================================================
+           3. MISSION 1: 서울대 정문('샤') 열기 & 부적 캐치
+           ========================================================================== */
+        let gateEnergy = 0;
+        let gateCleared = false;
+        let charmSpawnTimer = null;
+
+        function initStage1() {
+            gateEnergy = 0;
+            gateCleared = false;
+            updateGateUI();
+            const clearBox = document.getElementById('stage1ClearBox');
+            if (clearBox) clearBox.classList.add('hidden');
+            const lock = document.getElementById('gateLock');
+            if (lock) lock.style.opacity = '1';
+            const gLeft = document.getElementById('gateLeft');
+            const gRight = document.getElementById('gateRight');
+            if (gLeft) gLeft.style.transform = 'translateX(0px)';
+            if (gRight) gRight.style.transform = 'translateX(0px)';
+
+            stopStage1Charms();
+            charmSpawnTimer = setInterval(spawnFallingCharm, 1250);
+        }
+
+        function stopStage1Charms() {
+            if (charmSpawnTimer) {
+                clearInterval(charmSpawnTimer);
+                charmSpawnTimer = null;
+            }
+            const arena = document.getElementById('gateArena');
+            if (arena) {
+                arena.querySelectorAll('.falling-charm').forEach(el => el.remove());
+            }
+        }
+
+        function updateGateUI() {
+            const clamped = Math.min(100, Math.max(0, gateEnergy));
+            const bar = document.getElementById('gateGaugeBar');
+            const text = document.getElementById('gateGaugeText');
+            const badge = document.getElementById('gateStatusBadge');
+            if (bar) bar.style.width = `${clamped}%`;
+            if (text) text.textContent = `합격 에너지: ${Math.floor(clamped)}%`;
+            if (badge && !gateCleared) {
+                badge.textContent = clamped < 50
+                    ? '👆 정문을 연타하고 부적을 잡으세요!'
+                    : '🔥 거의 다 열렸어요! 조금만 더!';
+            }
+        }
+
+        function spawnFloatingText(container, x, y, label, colorClass = 'text-indigo-700') {
+            if (!container) return;
+            const pop = document.createElement('div');
+            pop.className = `pointer-events-none absolute font-jua text-base sm:text-lg ${colorClass} z-30 transition-all duration-500`;
+            pop.style.left = `${x}px`;
+            pop.style.top = `${y}px`;
+            pop.style.transform = 'translate(-50%, -50%)';
+            pop.textContent = label;
+            container.appendChild(pop);
+            requestAnimationFrame(() => {
+                pop.style.top = `${y - 36}px`;
+                pop.style.opacity = '0';
+            });
+            setTimeout(() => pop.remove(), 520);
+        }
+
+        function clickGate(event) {
+            if (gateCleared) return;
+            playSound('click');
+            gateEnergy += 7;
+            addTotalScore(10);
+            updateGateUI();
+
+            const arena = document.getElementById('gateArena');
+            if (arena) {
+                const rect = arena.getBoundingClientRect();
+                const x = event.clientX ? event.clientX - rect.left : rect.width / 2;
+                const y = event.clientY ? event.clientY - rect.top : rect.height / 2;
+                spawnFloatingText(arena, x, y, '+7% ⚡', 'text-blue-700');
+            }
+
+            const gLeft = document.getElementById('gateLeft');
+            const gRight = document.getElementById('gateRight');
+            if (gLeft) gLeft.style.transform = `translateX(${-Math.min(28, gateEnergy * 0.28)}px)`;
+            if (gRight) gRight.style.transform = `translateX(${Math.min(28, gateEnergy * 0.28)}px)`;
+
+            if (gateEnergy >= 100) {
+                completeStage1();
+            }
+        }
+
+        function spawnFallingCharm() {
+            if (gateCleared || currentScreen !== 'stage1') return;
+            const arena = document.getElementById('gateArena');
+            if (!arena) return;
+
+            const charms = ['🍀', '🔑', '🌸', '💯'];
+            const emoji = charms[Math.floor(Math.random() * charms.length)];
+            const charmEl = document.createElement('button');
+            charmEl.type = 'button';
+            charmEl.className = 'falling-charm text-3xl sm:text-4xl bg-white/90 rounded-full w-12 h-12 flex items-center justify-center shadow-md border-2 border-amber-300';
+            const maxLeft = Math.max(24, arena.clientWidth - 64);
+            charmEl.style.left = `${16 + Math.random() * maxLeft}px`;
+            charmEl.style.top = '-40px';
+            charmEl.textContent = emoji;
+
+            charmEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (gateCleared) return;
+                playSound('item');
+                gateEnergy += 15;
+                addTotalScore(50);
+                updateGateUI();
+                spawnFloatingText(arena, parseFloat(charmEl.style.left) + 20, 120, '부적 캐치! +15% & +50점', 'text-emerald-700');
+                charmEl.remove();
+                if (gateEnergy >= 100) {
+                    completeStage1();
+                }
+            });
+
+            arena.appendChild(charmEl);
+            setTimeout(() => {
+                if (charmEl.parentNode) charmEl.remove();
+            }, 3050);
+        }
+
+        function completeStage1() {
+            if (gateCleared) return;
+            gateCleared = true;
+            gateEnergy = 100;
+            stopStage1Charms();
+            updateGateUI();
+            playSound('success');
+            fireConfettiBurst();
+            addTotalScore(150);
+
+            const lock = document.getElementById('gateLock');
+            if (lock) lock.style.opacity = '0';
+            const gLeft = document.getElementById('gateLeft');
+            const gRight = document.getElementById('gateRight');
+            if (gLeft) gLeft.style.transform = 'translateX(-34px)';
+            if (gRight) gRight.style.transform = 'translateX(34px)';
+
+            const badge = document.getElementById('gateStatusBadge');
+            if (badge) badge.textContent = '🎉 서울대 정문 돌파 성공! (+150점)';
+
+            const clearBox = document.getElementById('stage1ClearBox');
+            if (clearBox) clearBox.classList.remove('hidden');
+        }
+
+        /* ==========================================================================
+           4. MISSION 2: 수강신청 광클 챌린지
+           ========================================================================== */
+        const SUBJECT_POOL = [
+            '☕ 커피와 인문학',
+            '🎬 영화 속 심리학',
+            '🌿 관악 숲과 산책',
+            '🎵 재즈 감상 입문',
+            '🍳 자취 요리 클래스',
+            '✨ 별자리와 우주'
+        ];
+
+        let enrolActive = false;
+        let enrolCount = 0;
+        let enrolTimeLeft = 15.0;
+        let enrolInterval = null;
+        let enrolMoveTimer = null;
+        let chosenSubjects = [];
+
+        function resetStage2UI() {
+            stopEnrolmentGame();
+            enrolCount = 0;
+            enrolTimeLeft = 15.0;
+            chosenSubjects = [];
+            document.getElementById('enrolTimer').textContent = '15.0';
+            document.getElementById('enrolCount').textContent = '0';
+            document.getElementById('enrolledSubjectsBar').innerHTML =
+                '<span class="text-slate-400">아직 신청한 과목이 없습니다...</span>';
+            document.getElementById('enrolStartOverlay').classList.remove('hidden');
+            document.getElementById('movingEnrolBtn').classList.add('hidden');
+            document.getElementById('decoyEnrolBtn').classList.add('hidden');
+            document.getElementById('stage2ResultBox').classList.add('hidden');
+        }
+
+        function stopEnrolmentGame() {
+            enrolActive = false;
+            if (enrolInterval) {
+                clearInterval(enrolInterval);
+                enrolInterval = null;
+            }
+            if (enrolMoveTimer) {
+                clearInterval(enrolMoveTimer);
+                enrolMoveTimer = null;
+            }
+        }
+
+        function moveEnrolButtonsRandomly() {
+            const arena = document.getElementById('enrolArena');
+            const targetBtn = document.getElementById('movingEnrolBtn');
+            const decoyBtn = document.getElementById('decoyEnrolBtn');
+            if (!arena || !targetBtn) return;
+
+            const w = arena.clientWidth;
+            const h = arena.clientHeight;
+            const maxX1 = Math.max(12, w - 150);
+            const maxY1 = Math.max(12, h - 60);
+            targetBtn.style.left = `${10 + Math.random() * maxX1}px`;
+            targetBtn.style.top = `${10 + Math.random() * maxY1}px`;
+
+            if (decoyBtn) {
+                const maxX2 = Math.max(12, w - 140);
+                const maxY2 = Math.max(12, h - 55);
+                decoyBtn.style.left = `${10 + Math.random() * maxX2}px`;
+                decoyBtn.style.top = `${10 + Math.random() * maxY2}px`;
+            }
+        }
+
+        function startEnrolmentGame() {
+            playSound('click');
+            enrolActive = true;
+            enrolCount = 0;
+            enrolTimeLeft = 15.0;
+            chosenSubjects = [];
+
+            document.getElementById('enrolCount').textContent = '0';
+            document.getElementById('enrolTimer').textContent = '15.0';
+            document.getElementById('enrolledSubjectsBar').innerHTML =
+                '<span class="text-slate-400">아직 신청한 과목이 없습니다...</span>';
+            document.getElementById('enrolStartOverlay').classList.add('hidden');
+            document.getElementById('stage2ResultBox').classList.add('hidden');
+
+            const targetBtn = document.getElementById('movingEnrolBtn');
+            const decoyBtn = document.getElementById('decoyEnrolBtn');
+            targetBtn.classList.remove('hidden');
+            decoyBtn.classList.remove('hidden');
+            moveEnrolButtonsRandomly();
+
+            if (enrolMoveTimer) clearInterval(enrolMoveTimer);
+            enrolMoveTimer = setInterval(() => {
+                if (enrolActive) moveEnrolButtonsRandomly();
+            }, 820);
+
+            if (enrolInterval) clearInterval(enrolInterval);
+            enrolInterval = setInterval(() => {
+                if (!enrolActive) return;
+                enrolTimeLeft = Math.max(0, enrolTimeLeft - 0.1);
+                document.getElementById('enrolTimer').textContent = enrolTimeLeft.toFixed(1);
+                if (enrolTimeLeft <= 0) {
+                    finishEnrolmentGame(false);
+                }
+            }, 100);
+        }
+
+        function hitEnrolTarget(event) {
+            if (!enrolActive) return;
+            event.stopPropagation();
+            playSound('item');
+            addTotalScore(80);
+
+            const available = SUBJECT_POOL.filter(s => !chosenSubjects.includes(s));
+            const picked = available.length > 0
+                ? available[Math.floor(Math.random() * available.length)]
+                : SUBJECT_POOL[enrolCount % SUBJECT_POOL.length];
+            chosenSubjects.push(picked);
+            enrolCount += 1;
+
+            document.getElementById('enrolCount').textContent = String(enrolCount);
+            document.getElementById('enrolledSubjectsBar').innerHTML = chosenSubjects
+                .map(subj => `<span class="bg-emerald-600 text-white px-2.5 py-1 rounded-full text-xs">${subj}</span>`)
+                .join('');
+
+            const arena = document.getElementById('enrolArena');
+            if (arena) {
+                const rect = arena.getBoundingClientRect();
+                spawnFloatingText(
+                    arena,
+                    event.clientX ? event.clientX - rect.left : rect.width / 2,
+                    event.clientY ? event.clientY - rect.top : rect.height / 2,
+                    '신청 성공! +80점',
+                    'text-emerald-700'
+                );
+            }
+
+            if (enrolCount >= 5) {
+                finishEnrolmentGame(true);
+            } else {
+                moveEnrolButtonsRandomly();
+            }
+        }
+
+        function hitDecoyTarget(event) {
+            if (!enrolActive) return;
+            event.stopPropagation();
+            playSound('hit');
+            addTotalScore(-20);
+            const arena = document.getElementById('enrolArena');
+            if (arena) {
+                arena.classList.add('animate-shake');
+                setTimeout(() => arena.classList.remove('animate-shake'), 260);
+                const rect = arena.getBoundingClientRect();
+                spawnFloatingText(
+                    arena,
+                    event.clientX ? event.clientX - rect.left : rect.width / 2,
+                    event.clientY ? event.clientY - rect.top : rect.height / 2,
+                    '함정 주의! -20점',
+                    'text-rose-600'
+                );
+            }
+            moveEnrolButtonsRandomly();
+        }
+
+        function finishEnrolmentGame(success) {
+            stopEnrolmentGame();
+            document.getElementById('movingEnrolBtn').classList.add('hidden');
+            document.getElementById('decoyEnrolBtn').classList.add('hidden');
+
+            const resultBox = document.getElementById('stage2ResultBox');
+            const resultMsg = document.getElementById('stage2ResultMsg');
+            const nextBtn = document.getElementById('stage2NextBtn');
+            resultBox.classList.remove('hidden');
+
+            if (success) {
+                playSound('success');
+                const bonus = Math.round(enrolTimeLeft * 20) + 150;
+                addTotalScore(bonus);
+                resultMsg.textContent = `🎊 꿀교양 5과목 수강신청 대성공! (+${bonus}점 보너스)`;
+                nextBtn.textContent = '🎉 시간표 완성! 미션 3: 학식 슈팅 ➡️';
+                nextBtn.onclick = () => switchScreen('stage3');
+            } else {
+                playSound('hit');
+                resultMsg.textContent = `⏰ 시간이 끝났어요! (${enrolCount}/5과목 신청) 다시 도전하거나 다음 미션으로 갈 수 있어요!`;
+                nextBtn.textContent = '🔄 수강신청 다시 도전하기';
+                nextBtn.onclick = startEnrolmentGame;
+            }
+        }
+
+        /* ==========================================================================
+           5. MISSION 3: 학식 쟁반 쌓기 & 콤보 디펜스 슈팅
+           ========================================================================== */
+        const gameCanvas = document.getElementById('gameCanvas');
+        const gCtx = gameCanvas ? gameCanvas.getContext('2d') : null;
+
+        let s3Running = false;
+        let s3AnimId = null;
+        let s3Score = 0;
+        let s3Hp = 3;
+        let s3Combo = 0;
+        let s3MoveDir = 0;
+        let s3LastShotTime = 0;
+        let s3LastSpawnTime = 0;
+        let s3Player = { x: 180, y: 290, w: 64, h: 24 };
+        let s3Lasers = [];
+        let s3Entities = [];
+
+        function resizeGameCanvas() {
+            const wrapper = document.getElementById('canvasWrapper');
+            if (!gameCanvas || !wrapper) return;
+            gameCanvas.width = wrapper.clientWidth;
+            gameCanvas.height = wrapper.clientHeight;
+            s3Player.y = Math.max(60, gameCanvas.height - 42);
+            s3Player.x = Math.min(Math.max(s3Player.w / 2 + 8, s3Player.x), gameCanvas.width - s3Player.w / 2 - 8);
+        }
+
+        function resetStage3Overlay() {
+            stopStage3Game();
+            s3Score = 0;
+            s3Hp = 3;
+            s3Combo = 0;
+            updateStage3Hud();
+            const overlay = document.getElementById('s3Overlay');
+            if (overlay) overlay.classList.remove('hidden');
+            const title = document.getElementById('s3OverlayTitle');
+            const desc = document.getElementById('s3OverlayDesc');
+            const btn = document.getElementById('s3ActionBtn');
+            if (title) title.textContent = '학식 & 콤보 슈팅 준비!';
+            if (desc) {
+                desc.innerHTML = '5콤보 이상 달성 시 <strong>더블 레이저 피버 타임</strong> 발동!<br>마우스, 터치, 또는 하단 버튼으로 조종하세요.';
+            }
+            if (btn) {
+                btn.textContent = '🔥 캠퍼스 디펜스 시작!';
+                btn.onclick = startStage3Game;
+            }
+        }
+
+        function stopStage3Game() {
+            s3Running = false;
+            s3MoveDir = 0;
+            if (s3AnimId) {
+                cancelAnimationFrame(s3AnimId);
+                s3AnimId = null;
+            }
+            const wrapper = document.getElementById('canvasWrapper');
+            if (wrapper) wrapper.classList.remove('fever-active');
+        }
+
+        function setMoveDir(dir) {
+            s3MoveDir = dir;
+        }
+
+        function updateStage3Hud() {
+            const hpEl = document.getElementById('s3Hp');
+            const scoreEl = document.getElementById('s3Score');
+            const comboBadge = document.getElementById('comboBadge');
+            const wrapper = document.getElementById('canvasWrapper');
+
+            if (hpEl) {
+                const hearts = Math.max(0, s3Hp);
+                hpEl.textContent = '❤️'.repeat(hearts) + '🖤'.repeat(Math.max(0, 3 - hearts));
+            }
+            if (scoreEl) scoreEl.textContent = String(s3Score);
+
+            if (comboBadge) {
+                if (s3Combo >= 2) {
+                    comboBadge.classList.remove('hidden');
+                    comboBadge.textContent = s3Combo >= 5
+                        ? `🔥 ${s3Combo} COMBO FEVER!`
+                        : `🔥 ${s3Combo} COMBO!`;
+                } else {
+                    comboBadge.classList.add('hidden');
+                }
+            }
+
+            if (wrapper) {
+                if (s3Combo >= 5) {
+                    wrapper.classList.add('fever-active');
+                } else {
+                    wrapper.classList.remove('fever-active');
+                }
+            }
+        }
+
+        if (gameCanvas) {
+            gameCanvas.addEventListener('pointermove', (e) => {
+                if (!s3Running) return;
+                const rect = gameCanvas.getBoundingClientRect();
+                const relX = e.clientX - rect.left;
+                s3Player.x = Math.min(Math.max(s3Player.w / 2 + 8, relX), gameCanvas.width - s3Player.w / 2 - 8);
+            });
+            gameCanvas.addEventListener('pointerdown', (e) => {
+                if (!s3Running) return;
+                const rect = gameCanvas.getBoundingClientRect();
+                const relX = e.clientX - rect.left;
+                s3Player.x = Math.min(Math.max(s3Player.w / 2 + 8, relX), gameCanvas.width - s3Player.w / 2 - 8);
+                firePlayerLaser(performance.now());
+            });
+        }
+
+        function startStage3Game() {
+            playSound('click');
+            resizeGameCanvas();
+            s3Running = true;
+            s3Score = 0;
+            s3Hp = 3;
+            s3Combo = 0;
+            s3Lasers = [];
+            s3Entities = [];
+            s3LastShotTime = 0;
+            s3LastSpawnTime = 0;
+            s3Player.x = gameCanvas ? gameCanvas.width / 2 : 180;
+            updateStage3Hud();
+
+            const overlay = document.getElementById('s3Overlay');
+            if (overlay) overlay.classList.add('hidden');
+
+            if (s3AnimId) cancelAnimationFrame(s3AnimId);
+            s3AnimId = requestAnimationFrame(loopStage3);
+        }
+
+        function firePlayerLaser(now) {
+            const cooldown = s3Combo >= 5 ? 160 : 240;
+            if (now - s3LastShotTime < cooldown) return;
+            s3LastShotTime = now;
+            playSound('laser');
+
+            if (s3Combo >= 5) {
+                s3Lasers.push({ x: s3Player.x - 16, y: s3Player.y - 14, vy: -9 });
+                s3Lasers.push({ x: s3Player.x + 16, y: s3Player.y - 14, vy: -9 });
+            } else {
+                s3Lasers.push({ x: s3Player.x, y: s3Player.y - 14, vy: -8.5 });
+            }
+        }
+
+        function spawnStage3Entity() {
+            if (!gameCanvas) return;
+            const isEnemy = Math.random() < 0.56;
+            const enemyEmojis = ['⏰', '📝', '💣'];
+            const bonusEmojis = ['🍛', '🧋', '💯'];
+            const emoji = isEnemy
+                ? enemyEmojis[Math.floor(Math.random() * enemyEmojis.length)]
+                : bonusEmojis[Math.floor(Math.random() * bonusEmojis.length)];
+
+            s3Entities.push({
+                x: 28 + Math.random() * Math.max(40, gameCanvas.width - 56),
+                y: -26,
+                r: 20,
+                vy: 2.1 + Math.random() * 1.9,
+                isEnemy,
+                emoji
+            });
+        }
+
+        function finishStage3(cleared) {
+            stopStage3Game();
+            const overlay = document.getElementById('s3Overlay');
+            const icon = document.getElementById('s3OverlayIcon');
+            const title = document.getElementById('s3OverlayTitle');
+            const desc = document.getElementById('s3OverlayDesc');
+            const btn = document.getElementById('s3ActionBtn');
+
+            if (overlay) overlay.classList.remove('hidden');
+
+            if (cleared) {
+                playSound('success');
+                fireConfettiBurst();
+                addTotalScore(200);
+                if (icon) icon.textContent = '🏆';
+                if (title) title.textContent = '학식 & 캠퍼스 디펜스 클리어!';
+                if (desc) desc.innerHTML = `최종 점수 <strong>${s3Score}점</strong> 달성! (+200점 보너스)<br>이제 관악 캠퍼스 길찾기 미션으로 넘어가요!`;
+                if (btn) {
+                    btn.textContent = '🗺️ 미션 4: 캠퍼스 길찾기 ➡️';
+                    btn.onclick = () => switchScreen('stage4');
+                }
+            } else {
+                playSound('hit');
+                if (icon) icon.textContent = '💫';
+                if (title) title.textContent = '아쉬워요! 다시 도전해볼까요?';
+                if (desc) desc.innerHTML = `현재 점수: <strong>${s3Score}점</strong> (목표 1200점)<br>방해물은 피하거나 쏘고, 학식·버블티를 먹어보세요!`;
+                if (btn) {
+                    btn.textContent = '🔄 디펜스 다시 시작!';
+                    btn.onclick = startStage3Game;
+                }
+            }
+        }
+
+        function loopStage3(now) {
+            if (!s3Running || !gameCanvas || !gCtx) return;
+
+            if (s3MoveDir !== 0) {
+                s3Player.x += s3MoveDir * 6.5;
+                s3Player.x = Math.min(Math.max(s3Player.w / 2 + 8, s3Player.x), gameCanvas.width - s3Player.w / 2 - 8);
+            }
+
+            if (s3Combo >= 5 && now - s3LastShotTime > 220) {
+                firePlayerLaser(now);
+            }
+
+            if (now - s3LastSpawnTime > 640) {
+                s3LastSpawnTime = now;
+                spawnStage3Entity();
+            }
+
+            gCtx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+            // 별/캠퍼스 배경 장식
+            gCtx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+            for (let i = 0; i < 14; i++) {
+                const bx = ((i * 97 + Math.floor(now * 0.02)) % Math.max(100, gameCanvas.width));
+                const by = ((i * 53 + Math.floor(now * 0.05)) % Math.max(100, gameCanvas.height));
+                gCtx.beginPath();
+                gCtx.arc(bx, by, 2, 0, Math.PI * 2);
+                gCtx.fill();
+            }
+
+            // 레이저 업데이트 및 그리기
+            s3Lasers.forEach(l => {
+                l.y += l.vy;
+                gCtx.fillStyle = s3Combo >= 5 ? '#fde047' : '#38bdf8';
+                gCtx.fillRect(l.x - 3, l.y - 10, 6, 16);
+            });
+            s3Lasers = s3Lasers.filter(l => l.y > -20);
+
+            // 낙하물 업데이트 및 충돌 판정
+            const nextEntities = [];
+            for (const ent of s3Entities) {
+                ent.y += ent.vy;
+                let destroyedByLaser = false;
+
+                if (ent.isEnemy) {
+                    for (let i = s3Lasers.length - 1; i >= 0; i--) {
+                        const l = s3Lasers[i];
+                        const dx = l.x - ent.x;
+                        const dy = l.y - ent.y;
+                        if (Math.hypot(dx, dy) < ent.r + 10) {
+                            s3Lasers.splice(i, 1);
+                            destroyedByLaser = true;
+                            s3Combo += 1;
+                            const mult = s3Combo >= 5 ? 2 : 1;
+                            const pts = 100 * mult;
+                            s3Score += pts;
+                            addTotalScore(pts);
+                            playSound('item');
+                            updateStage3Hud();
+                            break;
+                        }
+                    }
+                }
+
+                if (destroyedByLaser) continue;
+
+                // 플레이어 쟁반과 충돌
+                const hitPlayer =
+                    Math.abs(ent.x - s3Player.x) < s3Player.w / 2 + ent.r * 0.75 &&
+                    Math.abs(ent.y - s3Player.y) < s3Player.h / 2 + ent.r * 0.75;
+
+                if (hitPlayer) {
+                    if (ent.isEnemy) {
+                        s3Hp -= 1;
+                        s3Combo = 0;
+                        playSound('hit');
+                        const wrapper = document.getElementById('canvasWrapper');
+                        if (wrapper) {
+                            wrapper.classList.add('animate-shake');
+                            setTimeout(() => wrapper.classList.remove('animate-shake'), 260);
+                        }
+                        updateStage3Hud();
+                        if (s3Hp <= 0) {
+                            finishStage3(false);
+                            return;
+                        }
+                    } else {
+                        s3Combo += 1;
+                        const mult = s3Combo >= 5 ? 2 : 1;
+                        const pts = 120 * mult;
+                        s3Score += pts;
+                        addTotalScore(pts);
+                        playSound('item');
+                        updateStage3Hud();
+                    }
+                    continue;
+                }
+
+                if (ent.y < gameCanvas.height + 35) {
+                    nextEntities.push(ent);
+                }
+            }
+            s3Entities = nextEntities;
+
+            // 낙하물 이모지 렌더링
+            gCtx.font = '26px sans-serif';
+            gCtx.textAlign = 'center';
+            gCtx.textBaseline = 'middle';
+            s3Entities.forEach(ent => {
+                gCtx.fillText(ent.emoji, ent.x, ent.y);
+            });
+
+            // 플레이어 학식 쟁반 렌더링
+            gCtx.fillStyle = s3Combo >= 5 ? '#f59e0b' : '#6366f1';
+            gCtx.beginPath();
+            gCtx.roundRect(s3Player.x - s3Player.w / 2, s3Player.y - s3Player.h / 2, s3Player.w, s3Player.h, 10);
+            gCtx.fill();
+            gCtx.strokeStyle = '#ffffff';
+            gCtx.lineWidth = 2;
+            gCtx.stroke();
+
+            gCtx.font = '20px sans-serif';
+            gCtx.fillText('🍽️', s3Player.x, s3Player.y - 12);
+
+            if (s3Score >= 1200) {
+                finishStage3(true);
+                return;
+            }
+
+            s3AnimId = requestAnimationFrame(loopStage3);
+        }
+
+        /* ==========================================================================
+           6. MISSION 4: 관악 캠퍼스 길찾기 메모리
+           ========================================================================== */
+        let memoryRound = 1;
+        let memorySequence = [];
+        let memoryUserStep = 0;
+        let memoryShowingSequence = false;
+        let memoryAcceptingInput = false;
+        let memoryTimers = [];
+
+        function clearMemoryTimers() {
+            memoryTimers.forEach(id => clearTimeout(id));
+            memoryTimers = [];
+        }
+
+        function resetStage4UI() {
+            clearMemoryTimers();
+            memoryRound = 1;
+            memorySequence = [];
+            memoryUserStep = 0;
+            memoryShowingSequence = false;
+            memoryAcceptingInput = false;
+
+            document.getElementById('memoryRoundBadge').textContent = '라운드 1 / 2';
+            document.getElementById('memoryStatusText').textContent =
+                '캠퍼스 건물들이 반짝이는 순서를 잘 기억했다가 똑같이 눌러주세요!';
+            document.getElementById('memoryStartBtn').classList.remove('hidden');
+            document.getElementById('stage4NextBtn').classList.add('hidden');
+        }
+
+        function highlightCampusNode(nodeIdx) {
+            const el = document.getElementById(`node-${nodeIdx}`);
+            if (!el) return;
+            el.classList.add('bg-amber-300', 'border-amber-500', 'scale-105', 'ring-4', 'ring-amber-200');
+            const t = setTimeout(() => {
+                el.classList.remove('bg-amber-300', 'border-amber-500', 'scale-105', 'ring-4', 'ring-amber-200');
+            }, 380);
+            memoryTimers.push(t);
+        }
+
+        function startMemoryRound() {
+            clearMemoryTimers();
+            playSound('click');
+            memoryShowingSequence = true;
+            memoryAcceptingInput = false;
+            memoryUserStep = 0;
+
+            const seqLength = memoryRound === 1 ? 3 : 5;
+            memorySequence = [];
+            for (let i = 0; i < seqLength; i++) {
+                memorySequence.push(Math.floor(Math.random() * 6));
+            }
+
+            document.getElementById('memoryRoundBadge').textContent = `라운드 ${memoryRound} / 2`;
+            document.getElementById('memoryStatusText').textContent = '👀 순서를 잘 보세요...';
+            document.getElementById('memoryStartBtn').classList.add('hidden');
+
+            memorySequence.forEach((nodeId, idx) => {
+                const t = setTimeout(() => {
+                    playSound('node');
+                    highlightCampusNode(nodeId);
+                    if (idx === memorySequence.length - 1) {
+                        const tDone = setTimeout(() => {
+                            memoryShowingSequence = false;
+                            memoryAcceptingInput = true;
+                            document.getElementById('memoryStatusText').textContent =
+                                `👉 이제 반짝인 순서대로 ${seqLength}곳을 터치하세요!`;
+                        }, 450);
+                        memoryTimers.push(tDone);
+                    }
+                }, 650 * (idx + 1));
+                memoryTimers.push(t);
+            });
+        }
+
+        function clickCampusNode(nodeIdx) {
+            if (!memoryAcceptingInput || memoryShowingSequence) return;
+            highlightCampusNode(nodeIdx);
+
+            const expected = memorySequence[memoryUserStep];
+            if (nodeIdx === expected) {
+                playSound('node');
+                addTotalScore(40);
+                memoryUserStep += 1;
+
+                if (memoryUserStep >= memorySequence.length) {
+                    memoryAcceptingInput = false;
+                    if (memoryRound < 2) {
+                        playSound('success');
+                        addTotalScore(100);
+                        memoryRound += 1;
+                        document.getElementById('memoryStatusText').textContent =
+                            '🎉 라운드 1 성공! (+100점) 라운드 2(5곳 기억)에 도전하세요!';
+                        document.getElementById('memoryStartBtn').textContent = '👀 라운드 2 경로 보기!';
+                        document.getElementById('memoryStartBtn').classList.remove('hidden');
+                    } else {
+                        playSound('success');
+                        fireConfettiBurst();
+                        addTotalScore(200);
+                        document.getElementById('memoryStatusText').textContent =
+                            '🏆 관악 캠퍼스 길찾기 완벽 마스터! (+200점 보너스)';
+                        document.getElementById('stage4NextBtn').classList.remove('hidden');
+                    }
+                }
+            } else {
+                playSound('hit');
+                memoryAcceptingInput = false;
+                const el = document.getElementById(`node-${nodeIdx}`);
+                if (el) {
+                    el.classList.add('animate-shake');
+                    setTimeout(() => el.classList.remove('animate-shake'), 260);
+                }
+                document.getElementById('memoryStatusText').textContent =
+                    '😅 순서가 살짝 엇갈렸어요! 다시 순서를 보고 도전해봐요!';
+                const btn = document.getElementById('memoryStartBtn');
+                btn.textContent = '🔄 이 라운드 다시 보기!';
+                btn.classList.remove('hidden');
+            }
+        }
+
+        /* ==========================================================================
+           7. MISSION 5: 서울대 새내기 일상 & 상식 복습 퀴즈
+           ========================================================================== */
+        const CAMPUS_QUIZZES = [
+            {
+                category: '캠퍼스 상징',
+                question: '서울대학교 관악캠퍼스의 가장 유명한 상징 조형물 이름은 무엇일까요?',
+                options: [
+                    '① 정문 \'샤\' 조형물',
+                    '② 한강 다리 아치',
+                    '③ 63빌딩 전망대',
+                    '④ 남산 케이블카'
+                ],
+                answer: 0,
+                explain: '정답! 관악캠퍼스 정문의 \'샤\' 조형물은 서울대 입학과 새내기 시작을 상징하는 포토존이에요!'
+            },
+            {
+                category: '대학생활 꿀팁',
+                question: '넓은 관악캠퍼스에서 언덕이나 먼 단과대로 이동할 때 가장 든든한 교통수단은?',
+                options: [
+                    '① 지하철 1호선 열차',
+                    '② 학내 순환 셔틀버스',
+                    '③ 수상 택시',
+                    '④ 열기구'
+                ],
+                answer: 1,
+                explain: '정답! 캠퍼스 곳곳을 이어주는 학내 셔틀버스 노선을 익혀두면 발품과 체력을 크게 아낄 수 있어요!'
+            },
+            {
+                category: '캠퍼스 산책',
+                question: '수업 사이 쉬는 시간이나 점심 식사 후 산책하기 좋은 캠퍼스 속 연못은?',
+                options: [
+                    '① 자하연',
+                    '② 롯데월드 호수',
+                    '③ 여의도 한강공원',
+                    '④ 경포대 바다'
+                ],
+                answer: 0,
+                explain: '정답! 자하연은 사계절 풍경이 예뻐서 산책하고 커피 한잔하며 쉬어가기 좋은 곳이에요!'
+            },
+            {
+                category: '대학생활 문화',
+                question: '새내기 시절 시간표와 동아리 활동을 즐길 때 가장 좋은 마음가짐은?',
+                options: [
+                    '① 무리해서 잠을 아예 안 잔다',
+                    '② 관심 있는 분야를 즐겁게 탐색하며 균형을 맞춘다',
+                    '③ 첫날부터 모든 고민을 혼자 떠안는다',
+                    '④ 캠퍼스 풍경을 한 번도 안 둘러본다'
+                ],
+                answer: 1,
+                explain: '정답! 공부와 휴식, 동아리·친구들과의 추억을 균형 있게 즐기는 것이 새내기 최고의 비결이에요!'
+            },
+            {
+                category: '특별 축하 퀴즈',
+                question: '지금까지 험난한 수험생활을 멋지게 이겨낸 우리 사촌 언니의 미래는?',
+                options: [
+                    '① 평범한 하루',
+                    '② 빛나는 꽃길 & 행복 가득 캠퍼스 라이프!',
+                    '③ 지루한 나날',
+                    '④ 걱정투성이'
+                ],
+                answer: 1,
+                explain: '정답! 그동안 노력한 만큼 멋지고 행복한 대학 생활과 꽃길만 가득할 거예요! 축하해요!'
+            }
+        ];
+
+        let quizIndex = 0;
+        let quizAnswered = false;
+
+        function initStage5Quiz() {
+            quizIndex = 0;
+            resetQuizItemsBar();
+            renderQuizQuestion();
+        }
+
+        function resetQuizItemsBar() {
+            const box = document.getElementById('quizItemsBox');
+            if (!box) return;
+            const spans = box.querySelectorAll('span');
+            spans.forEach(sp => sp.classList.add('opacity-30', 'grayscale'));
+        }
+
+        function unlockQuizItem(idx) {
+            const box = document.getElementById('quizItemsBox');
+            if (!box) return;
+            const spans = box.querySelectorAll('span');
+            if (spans[idx]) {
+                spans[idx].classList.remove('opacity-30', 'grayscale');
+                spans[idx].classList.add('scale-110');
+            }
+        }
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const qData = CAMPUS_QUIZZES[quizIndex];
+            document.getElementById('quizProgressText').textContent = `문제 ${quizIndex + 1} / ${CAMPUS_QUIZZES.length}`;
+            document.getElementById('quizCategory').textContent = qData.category;
+            document.getElementById('quizQuestion').textContent = qData.question;
+
+            const fb = document.getElementById('quizFeedback');
+            fb.classList.add('hidden');
+            fb.className = 'hidden rounded-2xl p-4 mb-4 text-sm sm:text-base font-medium';
+
+            const nextBtn = document.getElementById('nextQuizBtn');
+            nextBtn.classList.add('hidden');
+            nextBtn.textContent = quizIndex < CAMPUS_QUIZZES.length - 1
+                ? '다음 문제로! ➡️'
+                : '🎓 축하 수료증 받으러 가기!';
+
+            const optionsEl = document.getElementById('quizOptions');
+            optionsEl.innerHTML = '';
+
+            qData.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className =
+                    'w-full text-left px-4 py-3 rounded-xl border-2 border-pink-200 bg-pink-50/40 hover:bg-pink-100/70 font-bold text-slate-800 text-sm sm:text-base transition';
+                btn.textContent = optText;
+                btn.onclick = () => selectQuizOption(idx, btn);
+                optionsEl.appendChild(btn);
+            });
+        }
+
+        function selectQuizOption(selectedIdx, btnEl) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const qData = CAMPUS_QUIZZES[quizIndex];
+            const optionsEl = document.getElementById('quizOptions');
+            const allBtns = optionsEl.querySelectorAll('button');
+            allBtns.forEach((b, i) => {
+                b.disabled = true;
+                if (i === qData.answer) {
+                    b.classList.remove('bg-pink-50/40', 'border-pink-200');
+                    b.classList.add('bg-emerald-100', 'border-emerald-500', 'text-emerald-950');
+                }
+            });
+
+            const fb = document.getElementById('quizFeedback');
+            fb.classList.remove('hidden');
+
+            if (selectedIdx === qData.answer) {
+                playSound('success');
+                addTotalScore(120);
+                unlockQuizItem(quizIndex);
+                fb.classList.add('bg-emerald-50', 'border-2', 'border-emerald-300', 'text-emerald-900');
+                fb.textContent = `🎉 ${qData.explain} (+120점)`;
+            } else {
+                playSound('hit');
+                addTotalScore(40);
+                btnEl.classList.add('bg-rose-100', 'border-rose-400');
+                fb.classList.add('bg-amber-50', 'border-2', 'border-amber-300', 'text-amber-900');
+                fb.textContent = `💡 ${qData.explain} (도전 점수 +40점)`;
+            }
+
+            document.getElementById('nextQuizBtn').classList.remove('hidden');
+        }
+
+        function nextQuiz() {
+            playSound('click');
+            if (quizIndex < CAMPUS_QUIZZES.length - 1) {
+                quizIndex += 1;
+                renderQuizQuestion();
+            } else {
+                switchScreen('ending');
+            }
+        }
+
+        /* ==========================================================================
+           8. 서울대 관악캠퍼스 일러스트 & 탐방 경로 가이드
+           ========================================================================== */
+        const LANDMARKS = [
+            {
+                step: 'SPOT 1',
+                walk: '🚶 관악캠퍼스 출발점',
+                title: '🏛️ 서울대학교 정문 (\'샤\')',
+                desc: '관악캠퍼스의 시작을 알리는 상징적인 조형물! 입학 기념사진을 남기기 가장 좋은 1순위 포토존이에요.',
+                tip: '💡 새내기 꿀팁: 맑은 날 정문 앞 광장에서 찍은 사진은 평생 남는 입학 기념샷이 됩니다.',
+                artBg: 'from-sky-200 via-blue-100 to-indigo-200',
+                artEmoji: '🏛️✨'
+            },
+            {
+                step: 'SPOT 2',
+                walk: '🚌 정문에서 도보 약 5분 / 셔틀 연계',
+                title: '🚌 순환 셔틀 & 행정관 일대',
+                desc: '캠퍼스 곳곳의 단과대와 기숙사로 이어지는 학내 순환버스 동선과 주요 행정 시설이 모여 있는 길목이에요.',
+                tip: '💡 새내기 꿀팁: 개강 첫 주에 자주 탈 셔틀 정류장 위치를 미리 파악해 두면 지각 걱정이 줄어요.',
+                artBg: 'from-teal-200 via-emerald-100 to-sky-200',
+                artEmoji: '🚌🌿'
+            },
+            {
+                step: 'SPOT 3',
+                walk: '🚶 행정관 방면 도보 약 6분',
+                title: '📚 중앙도서관',
+                desc: '방대한 자료와 학습 공간이 마련된 캠퍼스의 배움 거점! 과제 조사나 조용히 집중하고 싶을 때 찾게 되는 곳이에요.',
+                tip: '💡 새내기 꿀팁: 시험 기간이나 과제 시즌에는 좌석 현황을 미리 확인하고 움직이면 편해요.',
+                artBg: 'from-indigo-200 via-purple-100 to-blue-200',
+                artEmoji: '📚💡'
+            },
+            {
+                step: 'SPOT 4',
+                walk: '🚶 중앙도서관 인근 도보 약 4분',
+                title: '🦆 자하연 연못',
+                desc: '물가 풍경과 나무들이 어우러진 캠퍼스 속 쉼터! 수업 사이 잠깐 바람을 쐬며 기분을 전환하기 딱 좋아요.',
+                tip: '💡 새내기 꿀팁: 음료 한 잔을 들고 연못 주변을 한 바퀴 돌면 머리 식히기에 정말 좋아요.',
+                artBg: 'from-cyan-200 via-sky-100 to-emerald-200',
+                artEmoji: '🦆🌊'
+            },
+            {
+                step: 'SPOT 5',
+                walk: '🚶 자하연 인근 도보 약 4분',
+                title: '🍛 학생회관 식당',
+                desc: '동기·선배들과 함께 든든한 식사를 해결할 수 있는 캠퍼스 대표 식당 공간 중 하나예요.',
+                tip: '💡 새내기 꿀팁: 점심 피크 시간(12시 전후)을 살짝 비껴 가면 줄을 덜 서고 여유롭게 먹을 수 있어요.',
+                artBg: 'from-amber-200 via-orange-100 to-yellow-200',
+                artEmoji: '🍛🥢'
+            },
+            {
+                step: 'SPOT 6',
+                walk: '🚶 캠퍼스 남측 산책로 도보 약 7분',
+                title: '🌳 버들골 광장',
+                desc: '푸른 나무와 잔디 풍경이 어우러진 여유로운 캠퍼스 공간! 산책하며 대학 생활의 여유를 느끼기 좋아요.',
+                tip: '💡 새내기 꿀팁: 계절이 바뀔 때마다 풍경이 달라지니 여유 있을 때 천천히 걸어보세요.',
+                artBg: 'from-lime-200 via-emerald-100 to-teal-200',
+                artEmoji: '🌳🌸'
+            }
+        ];
+
+        const CAMPUS_ROUTES = {
+            freshman: {
+                pathD: 'M75,295 L185,250 L285,215 L395,180 L505,150',
+                indices: [0, 1, 2, 3, 4]
+            },
+            healing: {
+                pathD: 'M185,250 L395,180 L465,275 L285,215',
+                indices: [1, 3, 5, 2]
+            }
+        };
+
+        let currentRouteKey = 'freshman';
+        let selectedLandmarkIdx = 0;
+
+        function initMapGuide() {
+            selectCampusRoute(currentRouteKey, false);
+            selectLandmark(selectedLandmarkIdx, false);
+        }
+
+        function selectCampusRoute(routeKey, shouldPlaySound = true) {
+            if (shouldPlaySound) playSound('click');
+            currentRouteKey = CAMPUS_ROUTES[routeKey] ? routeKey : 'freshman';
+            const route = CAMPUS_ROUTES[currentRouteKey];
+
+            const btnFreshman = document.getElementById('routeBtn-freshman');
+            const btnHealing = document.getElementById('routeBtn-healing');
+
+            if (btnFreshman && btnHealing) {
+                if (currentRouteKey === 'freshman') {
+                    btnFreshman.className = 'jelly-btn py-2.5 px-3 bg-teal-600 text-white font-jua text-xs sm:text-sm rounded-xl border-2 border-teal-700';
+                    btnHealing.className = 'jelly-btn py-2.5 px-3 bg-slate-100 text-slate-700 font-jua text-xs sm:text-sm rounded-xl border-2 border-slate-200';
+                } else {
+                    btnHealing.className = 'jelly-btn py-2.5 px-3 bg-teal-600 text-white font-jua text-xs sm:text-sm rounded-xl border-2 border-teal-700';
+                    btnFreshman.className = 'jelly-btn py-2.5 px-3 bg-slate-100 text-slate-700 font-jua text-xs sm:text-sm rounded-xl border-2 border-slate-200';
+                }
+            }
+
+            const pathEl = document.getElementById('activeRoutePath');
+            if (pathEl) pathEl.setAttribute('d', route.pathD);
+
+            const stepsBar = document.getElementById('routeStepsBar');
+            if (stepsBar) {
+                stepsBar.innerHTML = route.indices
+                    .map((idx, i) => {
+                        const shortTitle = LANDMARKS[idx].title.replace(/^[^\s]+\s/, '');
+                        const arrow = i < route.indices.length - 1 ? '<span class="text-teal-500 mx-0.5">→</span>' : '';
+                        return `<button type="button" onclick="selectLandmark(${idx})" class="px-2 py-0.5 rounded-lg bg-white hover:bg-teal-100 border border-teal-200 text-teal-900 transition">${shortTitle}</button>${arrow}`;
+                    })
+                    .join('');
+            }
+        }
+
+        function selectLandmark(idx, shouldPlaySound = true) {
+            if (shouldPlaySound) playSound('node');
+            selectedLandmarkIdx = LANDMARKS[idx] ? idx : 0;
+            const info = LANDMARKS[selectedLandmarkIdx];
+
+            for (let i = 0; i < LANDMARKS.length; i++) {
+                const pin = document.getElementById(`pinBg-${i}`);
+                if (pin) {
+                    pin.setAttribute('fill', i === selectedLandmarkIdx ? '#e11d48' : '#0d9488');
+                    pin.setAttribute('r', i === selectedLandmarkIdx ? '25' : '22');
+                }
+            }
+
+            document.getElementById('landmarkStepBadge').textContent = info.step;
+            document.getElementById('landmarkWalkTime').textContent = info.walk;
+            document.getElementById('landmarkTitle').textContent = info.title;
+            document.getElementById('landmarkDesc').textContent = info.desc;
+            document.getElementById('landmarkTip').textContent = info.tip;
+
+            const artBox = document.getElementById('landmarkArtBox');
+            if (artBox) {
+                artBox.className = `w-full sm:w-44 h-32 rounded-xl overflow-hidden border border-teal-200 shrink-0 shadow-inner bg-gradient-to-br ${info.artBg} flex flex-col items-center justify-center`;
+                artBox.innerHTML = `
+                    <div class="text-4xl mb-1">${info.artEmoji}</div>
+                    <div class="font-jua text-xs text-slate-700 bg-white/80 px-2.5 py-0.5 rounded-full">${info.title.replace(/^[^\s]+\s/, '')}</div>
+                `;
+            }
+        }
+
+        /* ==========================================================================
+           9. 런타임 초기화 보완 (AI 채팅이 먼저 열릴 때 sisterName 참조 안전성 확보)
+           ========================================================================== */
+        (function ensureInitialNameSync() {
+            const nameInput = document.getElementById('sisterNameInput');
+            if (nameInput && nameInput.value.trim()) {
+                sisterName = nameInput.value.trim();
+            }
+            updateScoreHeader();
+        })();
+
+        /* ==========================================================================
+           10. 언니의 서울대 AI 비서 (회피 없이 직접 답하는 스마트 & Gemini API 엔진)
+           ========================================================================== */
+        let aiChatInitialized = false;
+        let aiConversationHistory = [];
+
+        function initAiChat() {
+            const box = document.getElementById('aiChatMessages');
+            if (!aiChatInitialized && box) {
+                aiChatInitialized = true;
+                const welcomeText =
+                    `안녕하세요, ${sisterName}! 🤖✨ 서울대학교 합격을 진심으로 축하드려요!\n` +
+                    `수강신청, 학식 맛집, 기숙사·셔틀, 동아리나 축제, 대학 생활 고민이나 장난스러운 질문까지 무엇이든 피하지 않고 바로 답해 드릴게요!`;
+                aiConversationHistory.push({
+                    role: 'model',
+                    parts: [{ text: welcomeText }]
+                });
+                appendAiBubble(welcomeText);
+            }
+        }
+
+        function resetAiChat() {
+            playSound('click');
+            aiConversationHistory = [];
+            const box = document.getElementById('aiChatMessages');
+            if (!box) return;
+            box.innerHTML = '';
+            const resetText = `대화를 새로 시작했어요! 🌟 ${sisterName}이(가) 궁금한 점을 편하게 물어보세요. 어떤 질문이든 바로 답해 드릴게요!`;
+            aiConversationHistory.push({
+                role: 'model',
+                parts: [{ text: resetText }]
+            });
+            appendAiBubble(resetText);
+        }
+
+        function sendQuickQuestion(qText) {
+            const input = document.getElementById('aiChatInput');
+            if (input) input.value = qText;
+            processAiQuestion(qText);
+        }
+
+        function handleAiChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('aiChatInput');
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            processAiQuestion(text);
+        }
+
+        function appendUserBubble(text) {
+            const box = document.getElementById('aiChatMessages');
+            if (!box) return;
+            const wrap = document.createElement('div');
+            wrap.className = 'flex justify-end';
+            wrap.innerHTML = `
+                <div class="max-w-[82%] bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs sm:text-sm shadow">
+                    ${escapeHtml(text)}
+                </div>
+            `;
+            box.appendChild(wrap);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function appendAiBubble(text) {
+            const box = document.getElementById('aiChatMessages');
+            if (!box) return;
+            const wrap = document.createElement('div');
+            wrap.className = 'flex items-start gap-2';
+            wrap.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-purple-100 border border-purple-200 flex items-center justify-center text-base shrink-0 mt-0.5">
+                    🤖
+                </div>
+                <div class="max-w-[84%] bg-white border border-purple-100 text-slate-700 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs sm:text-sm shadow-sm whitespace-pre-line leading-relaxed">
+                    ${escapeHtml(text)}
+                </div>
+            `;
+            box.appendChild(wrap);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function appendTypingIndicator() {
+            const box = document.getElementById('aiChatMessages');
+            if (!box) return null;
+            const el = document.createElement('div');
+            el.id = 'aiTypingIndicator';
+            el.className = 'flex items-center gap-2 text-xs text-purple-600 font-bold pl-1';
+            el.innerHTML = `<span class="animate-bounce">🤖</span><span>AI 비서가 답변을 작성 중이에요...</span>`;
+            box.appendChild(el);
+            box.scrollTop = box.scrollHeight;
+            return el;
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        async function fetchGeminiDirectAnswer(contentsPayload) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const systemInstruction = {
+                parts: [{
+                    text:
+                        `당신은 서울대학교에 합격한 사촌 언니(${sisterName})를 축하하고 돕는 친절하고 똑똑한 AI 비서입니다. ` +
+                        `사용자의 질문에 절대 회피하거나 얼버무리지 말고, 명확하고 구체적이며 따뜻하고 유쾌하게 직접 답하세요. 한국어로 답하세요.`
+                }]
+            };
+
+            const maxRetries = 2;
+            let delay = 700;
+
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: contentsPayload,
+                            systemInstruction
+                        })
+                    });
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    const data = await response.json();
+                    const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (replyText && replyText.trim()) {
+                        return replyText.trim();
+                    }
+                    throw new Error('Empty reply');
+                } catch (err) {
+                    if (attempt < maxRetries) {
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2;
+                    } else {
+                        return null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function generateLocalDirectAnswer(question) {
+            const raw = question.trim();
+            const q = raw.toLowerCase();
+
+            if (q.includes('수강') || q.includes('시간표') || q.includes('교양') || q.includes('꿀강') || q.includes('학점')) {
+                return (
+                    `🖱️ "${raw}"에 대한 수강신청 직답이에요!\n` +
+                    `• 개강 전 시간표 시뮬레이터에 1지망·2지망 강좌 번호를 미리 적어두세요.\n` +
+                    `• 연강(이어지는 수업)은 건물 간 이동 시간과 언덕·셔틀 대기 시간을 꼭 계산해 넣어야 해요.\n` +
+                    `• 첫날 광클에 실패하더라도 수강정정 기간과 여석 알림을 활용하면 원하는 강의를 잡을 기회가 생깁니다!`
+                );
+            }
+
+            if (q.includes('학식') || q.includes('밥') || q.includes('맛집') || q.includes('카페') || q.includes('커피') || q.includes('메뉴') || q.includes('점심') || q.includes('저녁')) {
+                return (
+                    `🍛 "${raw}"에 대한 캠퍼스 먹거리 직답이에요!\n` +
+                    `• 학생회관 식당·기숙사 식당·단과대 매점/식당은 가성비 있게 한 끼를 해결하기 좋습니다.\n` +
+                    `• 정오(12:00~12:30) 전후는 줄이 길어지니 11시 30분경 일찍 가거나 1시 이후에 가면 여유로워요.\n` +
+                    `• 자하연·중앙도서관 근처 카페에서 커피나 음료를 사서 산책하는 코스가 인기 만점입니다!`
+                );
+            }
+
+            if (q.includes('기숙사') || q.includes('셔틀') || q.includes('버스') || q.includes('자취') || q.includes('통학') || q.includes('지각') || q.includes('길') || q.includes('위치')) {
+                return (
+                    `🚌 "${raw}"에 대한 캠퍼스 이동·거주 직답이에요!\n` +
+                    `• 관악캠퍼스는 넓고 언덕이 있어서 '학내 순환 셔틀버스' 노선을 미리 익혀두면 체력을 크게 아낄 수 있어요.\n` +
+                    `• 개강 전날이나 첫날에 실제 강의실 건물 입구와 엘리베이터·계단 동선을 한 번 걸어두면 지각을 막을 수 있습니다.\n` +
+                    `• 기숙사(관악사)는 또래 교류가 쉽고, 통학·자취는 개인 생활 루틴을 지키기 좋으니 언니 성향에 맞춰 선택해 보세요!`
+                );
+            }
+
+            if (q.includes('동아리') || q.includes('축제') || q.includes('인싸') || q.includes('과잠') || q.includes('mt') || q.includes('친구') || q.includes('선배') || q.includes('동기')) {
+                return (
+                    `🎭 "${raw}"에 대한 대학 생활·동아리 직답이에요!\n` +
+                    `• 학기 초 동아리 박람회에서 공연·봉사·학술·스포츠·여행 등 다양한 동아리를 직접 둘러볼 수 있어요.\n` +
+                    `• 처음부터 무리하게 많이 들기보다는 진짜 해보고 싶었던 활동 1~2곳에 집중하는 것이 좋습니다.\n` +
+                    `• 과잠을 입고 찍는 캠퍼스 사진이나 축제·동아리 모임은 새내기 시기에만 남길 수 있는 특별한 추억이 됩니다!`
+                );
+            }
+
+            if (q.includes('축하') || q.includes('동생') || q.includes('홍윤') || q.includes('편지') || q.includes('응원') || q.includes('사랑') || q.includes('선물')) {
+                return (
+                    `💖 "${raw}"에 대한 진심 답장이에요!\n` +
+                    `${sisterName}, 그동안 수험생활 하느라 정말 고생 많았고 서울대 합격을 진심으로 축하해요!\n` +
+                    `언니가 흘린 땀과 노력 덕분에 이렇게 멋진 결과를 얻었으니, 이제 대학 생활에서는 즐겁고 설레는 일만 가득하길 바라요.\n` +
+                    `언제나 든든하게 응원할게요! 꽃길만 걸으세요! 🌸🎓`
+                );
+            }
+
+            if (q.includes('공부') || q.includes('전공') || q.includes('과제') || q.includes('시험') || q.includes('도서관') || q.includes('논문') || q.includes('발표')) {
+                return (
+                    `📚 "${raw}"에 대한 학습·과제 직답이에요!\n` +
+                    `• 대학 수업은 스스로 주제를 파고들고 발표·토론·과제를 계획적으로 관리하는 비중이 커요.\n` +
+                    `• 중앙도서관이나 열람실, 스터디 공간을 적극 활용하되 밤샘이 길어질 때는 짧은 휴식과 수면을 꼭 챙기세요.\n` +
+                    `• 궁금한 점은 교수님 오피스아워나 조교·동기 스터디를 통해 초기에 정리하면 훨씬 수월합니다!`
+                );
+            }
+
+            return (
+                `🤖 "${raw}" 질문에 바로 답해 드릴게요!\n` +
+                `${sisterName}이(가) 물어보신 내용의 핵심을 짚어보면, 서울대 생활에서는 **미리 정보를 확인하고 작은 루틴부터 잡아가는 것**이 가장 큰 도움이 됩니다.\n` +
+                `구체적으로 수강신청, 학식/카페, 셔틀/기숙사, 동아리/축제, 전공/과제 중 더 파고들고 싶은 부분이 있다면 이어서 바로 물어봐 주세요! ✨`
+            );
+        }
+
+        async function processAiQuestion(questionText) {
+            playSound('click');
+            addTotalScore(20);
+            appendUserBubble(questionText);
+
+            aiConversationHistory.push({
+                role: 'user',
+                parts: [{ text: questionText }]
+            });
+
+            const typingEl = appendTypingIndicator();
+            const geminiReply = await fetchGeminiDirectAnswer(aiConversationHistory);
+            const finalReply = geminiReply || generateLocalDirectAnswer(questionText);
+
+            if (typingEl && typingEl.parentNode) {
+                typingEl.remove();
+            }
+
+            aiConversationHistory.push({
+                role: 'model',
+                parts: [{ text: finalReply }]
+            });
+            if (aiConversationHistory.length > 16) {
+                aiConversationHistory = aiConversationHistory.slice(-16);
+            }
+
+            playSound('node');
+            appendAiBubble(finalReply);
+        }
+
+        /* ==========================================================================
+           11. 엔딩: 최종 등급 & 맞춤형 합격 축하 수료증
+           ========================================================================== */
+        function initEnding() {
+            fireConfettiBurst();
+
+            document.getElementById('finalTotalScore').textContent = totalScore;
+            document.getElementById('finalRankBadge').textContent = `최종 등급: ${getRankLabel(totalScore)}`;
+
+            const defaultMsg =
+                `${sisterName}! 그동안 정말 고생 많았어!\n` +
+                `서울대학교 합격을 진심으로 축하해! 🎉\n` +
+                `이제 관악 캠퍼스에서 맛있는 학식도 많이 먹고,\n` +
+                `하고 싶었던 대학 생활 마음껏 즐기면서 꽃길만 걷자!\n` +
+                `언니가 내 사촌 언니라서 너무 자랑스러워! 최고야! 💖`;
+
+            document.getElementById('editSisterName').value = sisterName;
+            document.getElementById('editMessageInput').value = defaultMsg;
+
+            const today = new Date();
+            document.getElementById('certDate').textContent =
+                `${today.getFullYear()}년 ${today.getMonth() + 1}월 ${today.getDate()}일 발급`;
+
+            updateCertificate();
+        }
+
+        function updateCertificate() {
+            const nameVal = document.getElementById('editSisterName').value.trim() || '자랑스러운 우리 언니';
+            const senderVal = document.getElementById('editSenderName').value.trim() || '언니를 응원하는 사촌동생';
+            const msgVal = document.getElementById('editMessageInput').value;
+
+            sisterName = nameVal;
+            document.getElementById('certSisterName').textContent = nameVal;
+            document.getElementById('certSenderName').textContent = senderVal;
+            document.getElementById('certMessageDisplay').textContent = msgVal;
+            document.getElementById('headerTitle').textContent = `${sisterName}의 캠퍼스 대모험!`;
+        }
+
+        function copyCertificateText() {
+            playSound('item');
+            const nameVal = document.getElementById('certSisterName').textContent;
+            const senderVal = document.getElementById('certSenderName').textContent;
+            const msgVal = document.getElementById('certMessageDisplay').textContent;
+
+            const fullText = `🎓 [서울대학교 입학 축하 수료증] 🎓\n수신: ${nameVal} (누적 점수: ${totalScore}점)\n\n${msgVal}\n\n- ${senderVal} 드림 💌`;
+
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = fullText;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand('copy');
+                const toast = document.getElementById('copyToast');
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 3500);
+            } catch (err) {
+                console.error('복사 실패:', err);
+            }
+            document.body.removeChild(tempTextArea);
+        }
+
+        // 초기 하단 탭 강조
+        updateBottomNavActive('intro');
+    </script>
+</body>
+</html>
